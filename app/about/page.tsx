@@ -32,27 +32,33 @@ export default function Page() {
 
       <div className="mb-8 sm:mb-12 md:mb-16">
         <p className="text-base sm:text-lg md:text-xl mb-3 sm:mb-4 md:mb-6">
-          I am a passionate Frontend Engineer with a strong foundation in modern
-          web technologies, specializing in <Tech text="React" />,{" "}
-          <Tech text="Next.js" />, <Tech text="TypeScript" />, and{" "}
-          <Tech text="Tailwind CSS" />. With hands-on experience in building
-          scalable, user-centric applications, I&apos;m driven to create responsive
-          and optimized web solutions. I also enjoy diving into full stack
-          development with <Tech text="Node.js" /> and <Tech text="Golang" />,
-          bringing a well-rounded approach to building web applications.
-
+          I&apos;m a Software Engineer with almost four years of production
+          experience across the full stack, building with{" "}
+          <Tech text="React" />, <Tech text="Next.js" />,{" "}
+          <Tech text="TypeScript" />, and <Tech text="Node.js" />. I design
+          component architectures and state-management layers with{" "}
+          <Tech text="Redux Toolkit" />, <Tech text="Jotai" />, and{" "}
+          <Tech text="Zustand" /> for applications used by 1,000+ users —
+          booking platforms, real estate tools, and security dashboards — and
+          I&apos;m comfortable owning a feature end to end, from REST API
+          design through to a polished, accessible UI.
         </p>
         <p className="text-base sm:text-lg md:text-xl mb-3 sm:mb-4 md:mb-6">
-          Beyond frontend development, I have worked extensively with libraries
-          and frameworks such as <Tech text="Vue.js" />, <Tech text="Nuxt.js" />
-          , and <Tech text="Three.js" />, allowing me to bring creativity and
-          functionality into interactive UI designs. My goal is to continuously
-          learn and integrate cutting-edge tools and practices to deliver
-          high-quality, maintainable code.
+          I optimize for the metrics that matter: virtualizing and memoizing
+          large data tables to cut render time, shaping API contracts to
+          eliminate data-mismatch bugs, and tuning Core Web Vitals (I&apos;ve
+          taken Lighthouse scores from the 60s into the 90s). I build
+          real-time features with <Tech text="WebSockets" /> and the{" "}
+          <Tech text="Google Maps API" />, write tests with{" "}
+          <Tech text="Jest" /> and <Tech text="Vitest" />, and work across{" "}
+          <Tech text="Vue.js" />, <Tech text="Nuxt.js" />,{" "}
+          <Tech text="Golang" />, and <Tech text="Three.js" /> when a project
+          calls for it.
         </p>
         <p className="text-base sm:text-lg md:text-xl mb-3 sm:mb-4 md:mb-6">
-          Always curious and motivated by problem-solving, I thrive in
-          environments where innovation meets technology.
+          I care about code that&apos;s easy for the next engineer to extend —
+          clear conventions, typed boundaries, and components built to be
+          reused, not rewritten.
         </p>
       </div>
 

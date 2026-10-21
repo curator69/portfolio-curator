@@ -113,6 +113,13 @@
   opacity: 1;
 }
 
+/* Visible keyboard focus ring (checkbox itself is invisible/opacity:0) */
+.nav-container .checkbox:focus-visible ~ .hamburger-lines {
+  outline: 2px solid #10b981;
+  outline-offset: 6px;
+  border-radius: 9999px;
+}
+
 /* Add a pulsing effect to the hamburger when closed */
 @keyframes pulse {
   0% {

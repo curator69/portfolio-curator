@@ -286,8 +286,19 @@ const ParticleField: React.FC<ParticleFieldProps> = ({
 
     animationRef.current = requestAnimationFrame(animate);
 
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        cancelAnimationFrame(animationRef.current);
+      } else {
+        lastTimeRef.current = 0;
+        animationRef.current = requestAnimationFrame(animate);
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
     return () => {
       cancelAnimationFrame(animationRef.current);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
   }, [dimensions, mouseEffect]);
 

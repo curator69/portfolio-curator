@@ -1,8 +1,8 @@
 import { StaticImageData } from "next/image";
-import oldPortfolio from "../public/images/old-portfolio.png";
+import oldPortfolio from "../public/images/old-portfolio.webp";
 import aiDiscussion from "../public/images/ai-discussion.png";
-import xcamper from "../public/images/xcamper.png";
-import neckermann from "../public/images/neckermann.png";
+import xcamper from "../public/images/xcamper.webp";
+import neckermann from "../public/images/neckermann.webp";
 
 type Project = {
   name: string;

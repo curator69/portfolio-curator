@@ -16,10 +16,16 @@ interface CrypticNameProps {
 
 const CrypticName: React.FC<CrypticNameProps> = ({ text, className = "" }) => {
   const [displayText, setDisplayText] = useState("");
-  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   const [letterStates, setLetterStates] = useState<string[]>([]);
   const [reducedMotion, setReducedMotion] = useState(false);
   const intervalRefs = useRef<{ [key: number]: NodeJS.Timeout }>({});
+
+  useEffect(() => {
+    const intervals = intervalRefs.current;
+    return () => {
+      Object.values(intervals).forEach(clearInterval);
+    };
+  }, []);
 
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -54,7 +60,6 @@ const CrypticName: React.FC<CrypticNameProps> = ({ text, className = "" }) => {
 
   const handleMouseEnter = (index: number) => {
     if (reducedMotion) return;
-    setHoveredIndex(index);
 
     if (intervalRefs.current[index]) {
       clearInterval(intervalRefs.current[index]);
@@ -98,8 +103,6 @@ const CrypticName: React.FC<CrypticNameProps> = ({ text, className = "" }) => {
         return newStates;
       });
     }
-
-    setHoveredIndex(null);
   };
 
   return (

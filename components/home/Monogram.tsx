@@ -9,6 +9,12 @@ interface MonogramProps {
   animated?: boolean;
 }
 
+// Rounds trig output before it's stringified into SVG attributes. Math.sin/cos
+// can differ by 1 ULP between Node's SSR runtime and the browser, which
+// otherwise causes a hydration mismatch once the full-precision float is
+// serialized into the HTML string.
+const round = (n: number) => Math.round(n * 1000) / 1000;
+
 const Monogram: React.FC<MonogramProps> = ({
   letter = "R",
   className = "",
@@ -62,11 +68,11 @@ const Monogram: React.FC<MonogramProps> = ({
             {[...Array(6)].map((_, i) => (
               <path
                 key={i}
-                d={`M 50 50 L ${50 + 35 * Math.cos((i * Math.PI) / 3)} ${
+                d={`M 50 50 L ${round(50 + 35 * Math.cos((i * Math.PI) / 3))} ${round(
                   50 + 35 * Math.sin((i * Math.PI) / 3)
-                } A 35 35 0 0 1 ${
+                )} A 35 35 0 0 1 ${round(
                   50 + 35 * Math.cos(((i + 1) * Math.PI) / 3)
-                } ${50 + 35 * Math.sin(((i + 1) * Math.PI) / 3)} Z`}
+                )} ${round(50 + 35 * Math.sin(((i + 1) * Math.PI) / 3))} Z`}
                 fill={`url(#${uid}-petalGradient)`}
                 opacity="0.3"
                 className={animated ? "animate-petal-pulse" : ""}
@@ -172,8 +178,8 @@ const Monogram: React.FC<MonogramProps> = ({
         {[...Array(5)].map((_, i) => (
           <circle
             key={i}
-            cx={50 + 45 * Math.cos((i * 2 * Math.PI) / 5 - Math.PI / 2)}
-            cy={50 + 45 * Math.sin((i * 2 * Math.PI) / 5 - Math.PI / 2)}
+            cx={round(50 + 45 * Math.cos((i * 2 * Math.PI) / 5 - Math.PI / 2))}
+            cy={round(50 + 45 * Math.sin((i * 2 * Math.PI) / 5 - Math.PI / 2))}
             r="2"
             fill="#10b981"
             className={animated ? "animate-monogram-pulse" : ""}

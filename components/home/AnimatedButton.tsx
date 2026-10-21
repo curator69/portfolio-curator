@@ -16,25 +16,24 @@ const AnimatedButton: React.FC<AnimatedButtonProps> = ({
   className = "",
   download,
 }) => {
-  const [opacity, setOpacity] = useState(0);
+  const [isVisible, setIsVisible] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
 
   useEffect(() => {
-    if (show && opacity < 1) {
-      const timeout = setTimeout(() => {
-        setOpacity((prev) => Math.min(prev + 0.1, 1));
-      }, 50);
-      return () => clearTimeout(timeout);
+    if (!show) {
+      setIsVisible(false);
+      return;
     }
-  }, [show, opacity]);
+    const raf = requestAnimationFrame(() => setIsVisible(true));
+    return () => cancelAnimationFrame(raf);
+  }, [show]);
 
   if (!show) return null;
 
   // Shared styles and event handlers to keep the component DRY
   const commonProps = {
-    className: `relative overflow-hidden transition-all duration-500 flex items-center justify-center ${className}`,
+    className: `relative overflow-hidden transition-all duration-500 flex items-center justify-center ${isVisible ? "opacity-100" : "opacity-0"} ${className}`,
     style: {
-      opacity,
       background: isHovered ? "rgba(255, 255, 255, 0.1)" : "transparent",
       transform: isHovered ? "translateY(-3px)" : "translateY(0)",
       boxShadow: isHovered ? "0 10px 20px rgba(0, 0, 0, 0.2)" : "none",

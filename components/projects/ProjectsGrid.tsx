@@ -6,7 +6,6 @@ import { useState } from "react";
 import Image from "next/image";
 
 export default function ProjectsGrid() {
-  const [activeProject, setActiveProject] = useState<number | null>(null);
   const [selectedType, setSelectedType] = useState<
     "All" | "Professional" | "Personal"
   >("All");
@@ -25,6 +24,7 @@ export default function ProjectsGrid() {
         {["All", "Professional", "Personal"].map((type) => (
           <button
             key={type}
+            aria-pressed={selectedType === type}
             className={`
         px-3 sm:px-4 md:px-6 py-2 md:py-3 rounded-lg font-medium relative overflow-hidden group
         ${
@@ -39,7 +39,7 @@ export default function ProjectsGrid() {
             }
           >
             {selectedType === type && (
-              <span className="absolute inset-0 bg-gradient-to-r from-emerald-400 to-teal-500 animate-gradient-x"></span>
+              <span className="absolute inset-0 bg-gradient-to-r from-emerald-400 to-teal-500"></span>
             )}
             <span
               className={`relative z-10 ${selectedType === type ? "" : "group-hover:scale-110 transition-transform duration-300"}`}
@@ -55,18 +55,13 @@ export default function ProjectsGrid() {
 
       <div className="space-y-12 sm:space-y-16 md:space-y-24 max-w-5xl mx-auto">
         {filteredProjects.map((project, index) => (
-          <div
-            key={index}
-            className="relative"
-            onMouseEnter={() => setActiveProject(index)}
-            onMouseLeave={() => setActiveProject(null)}
-          >
+          <div key={index} className="relative group">
             {/* Project card */}
             <div
               className={`
               relative border border-gray-800 rounded-lg overflow-hidden
               transition-all duration-500 ease-out
-              ${activeProject === index ? "transform-gpu -translate-y-2" : ""}
+              group-hover:-translate-y-2 group-hover:transform-gpu
               ${project.in_progress ? "border-amber-700" : ""}
             `}
             >
@@ -153,6 +148,7 @@ export default function ProjectsGrid() {
                         src={project.image}
                         alt={`Screenshot of ${project.name}`}
                         className="object-contain"
+                        sizes="(min-width: 768px) 40vw, 100vw"
                         fill
                       />
                     </div>
@@ -162,10 +158,7 @@ export default function ProjectsGrid() {
 
               {/* Animated border */}
               <div
-                className={`absolute bottom-0 left-0 h-0.5 sm:h-1 transition-all duration-700 ease-in-out ${project.in_progress ? "bg-amber-500" : "bg-emerald-400"}`}
-                style={{
-                  width: activeProject === index ? "100%" : "0%",
-                }}
+                className={`absolute bottom-0 left-0 w-0 group-hover:w-full h-0.5 sm:h-1 transition-all duration-700 ease-in-out ${project.in_progress ? "bg-amber-500" : "bg-emerald-400"}`}
               ></div>
             </div>
 

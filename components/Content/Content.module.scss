@@ -6,6 +6,7 @@
   z-index: 20;
   overflow: hidden;
   background: #000;
+  touch-action: pan-y pinch-zoom; /* sideways swipes throw the page (usePageThrow) */
   transform-origin: 50% 50%;
   transition:
     transform 0.9s var(--ease),
@@ -40,5 +41,5 @@
   position: absolute;
   inset: 0;
   z-index: 50;
-  cursor: pointer;
+  cursor: grab;
 }

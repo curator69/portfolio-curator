@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { Slider } from "@/store/useSlider";
 import Backdrop from "./Backdrop";
+import usePageThrow from "./usePageThrow";
 import styles from "./Content.module.scss";
 
 type Props = {
@@ -14,6 +15,7 @@ type Props = {
 export const scrollMemory = { restore: false };
 
 const Content = ({ children, slider, pathname, onClose }: Props) => {
+  const slabRef = usePageThrow();
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const positions = useRef(new Map<string, number>());
@@ -39,10 +41,14 @@ const Content = ({ children, slider, pathname, onClose }: Props) => {
   }, [slider]);
 
   return (
-    <div className={`${styles.slab} ${slider ? styles[slider] : ""}`}>
+    <div
+      ref={slabRef}
+      className={`${styles.slab} ${slider ? styles[slider] : ""}`}
+    >
       <Backdrop pathname={pathname} />
       <div
         ref={scrollRef}
+        data-scroller
         className={styles.scroll}
         onScroll={(e) =>
           positions.current.set(pathname, e.currentTarget.scrollTop)

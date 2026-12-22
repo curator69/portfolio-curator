@@ -349,6 +349,66 @@ input:-webkit-autofill:focus {
   }
 }
 
+/* Scroll-drawn parts of the About page. `cover 40vh` is the moment something
+   reaches 60% of the way down the screen. */
+@keyframes lit {
+  from {
+    opacity: 0.35;
+  }
+}
+
+@keyframes job-line {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes job-logo {
+  from {
+    box-shadow:
+      0 0 0 5px #000,
+      0 0 0 6px rgba(255, 255, 255, 0.15);
+    filter: grayscale(1) brightness(0.6);
+  }
+}
+
+.job-logo {
+  box-shadow:
+    0 0 0 5px #000,
+    0 0 0 7px #34d399;
+}
+
+@supports (animation-timeline: view()) {
+  .lit-text {
+    view-timeline-name: --text;
+  }
+
+  .lit {
+    animation: lit linear both;
+    animation-timeline: --text;
+    animation-range-start: entry calc(var(--at) * 100% + 18vh);
+    animation-range-end: entry calc(var(--at) * 100% + 28vh);
+  }
+
+  .job-list {
+    view-timeline-name: --jobs;
+  }
+
+  .job-line {
+    animation: job-line linear both;
+    animation-timeline: --jobs;
+    animation-range-start: cover 40vh;
+    animation-range-end: cover calc(100% - 60vh);
+  }
+
+  .job-logo {
+    animation: job-logo linear both;
+    animation-timeline: view();
+    animation-range-start: cover 40vh;
+    animation-range-end: cover calc(40vh + 70px);
+  }
+}
+
 /* Cards only glide while filtering, not when a project opens */
 html:not([data-filtering]) [data-card] {
   view-transition-name: none !important;

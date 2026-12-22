@@ -4,6 +4,10 @@ const REACH = 230; // px around the cursor where lines bend
 const BEND = 34; // px they move at most
 const STEP = 22; // px between the points that make up a line
 
+// Dispatch this on window to send a bright pulse out from the corner
+export const PULSE = "backdrop:pulse";
+const PULSES = [0, 260, 520]; // ms between the waves of one pulse
+
 type Point = [x: number, y: number];
 type Pattern = (width: number, height: number, time: number) => Point[][];
 
@@ -78,6 +82,7 @@ const Backdrop = ({ pathname }: { pathname: string }) => {
     let last = performance.now();
     let shown = still ? 1 : 0;
     let scroll = 0;
+    let pulsed = -Infinity;
     const pointer = { tx: 0, ty: 0, x: 0, y: 0, power: 0, active: false };
 
     const draw = (now: number) => {
@@ -89,6 +94,13 @@ const Backdrop = ({ pathname }: { pathname: string }) => {
       pointer.power += ((pointer.active ? 1 : 0) - pointer.power) * follow;
       shown += (1 - shown) * (1 - Math.pow(0.97, dt));
       scroll += ((scroller?.scrollTop ?? 0) - scroll) * follow;
+
+      const cx = width - 45;
+      const cy = height - 45;
+      const far = Math.hypot(width, height) + 200;
+      const waves = PULSES.map((delay) => (now - pulsed - delay) * 0.8).filter(
+        (r) => r > 0 && r < far
+      );
 
       // Scrolling pushes the pattern along
       const path = new Path2D();
@@ -105,6 +117,13 @@ const Backdrop = ({ pathname }: { pathname: string }) => {
             x += (dx / distance) * push;
             y += (dy / distance) * push;
           }
+          for (const r of waves) {
+            const out = Math.hypot(x - cx, y - cy) || 1;
+            const near = 1 - Math.abs(out - r) / 90;
+            if (near <= 0) continue;
+            x += ((x - cx) / out) * near * near * 22;
+            y += ((y - cy) / out) * near * near * 22;
+          }
           if (i) path.lineTo(x, y);
           else path.moveTo(x, y);
         });
@@ -120,6 +139,17 @@ const Backdrop = ({ pathname }: { pathname: string }) => {
         glow.addColorStop(0, `rgba(52, 211, 153, ${0.45 * pointer.power})`);
         glow.addColorStop(1, "rgba(52, 211, 153, 0)");
         ctx.strokeStyle = glow;
+        ctx.stroke(path);
+      }
+
+      for (const r of waves) {
+        const inner = Math.max(r - 220, 0);
+        const ring = ctx.createRadialGradient(cx, cy, inner, cx, cy, r + 50);
+        ring.addColorStop(0, "rgba(52, 211, 153, 0)");
+        ring.addColorStop(0.8, `rgba(110, 231, 183, ${1 - (r / far) * 0.7})`);
+        ring.addColorStop(1, "rgba(52, 211, 153, 0)");
+        ctx.lineWidth = 1.75;
+        ctx.strokeStyle = ring;
         ctx.stroke(path);
       }
 
@@ -149,11 +179,16 @@ const Backdrop = ({ pathname }: { pathname: string }) => {
       pointer.active = false;
     };
 
+    const onPulse = () => {
+      pulsed = performance.now();
+    };
+
     const observer = new ResizeObserver(resize);
     observer.observe(canvas);
     resize();
     if (!still) {
       frame = requestAnimationFrame(draw);
+      window.addEventListener(PULSE, onPulse);
       window.addEventListener("pointermove", onMove);
       window.addEventListener("pointercancel", onLeave);
       document.documentElement.addEventListener("pointerleave", onLeave);
@@ -161,6 +196,7 @@ const Backdrop = ({ pathname }: { pathname: string }) => {
     return () => {
       cancelAnimationFrame(frame);
       observer.disconnect();
+      window.removeEventListener(PULSE, onPulse);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointercancel", onLeave);
       document.documentElement.removeEventListener("pointerleave", onLeave);

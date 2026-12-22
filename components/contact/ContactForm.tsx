@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { PULSE } from "@/components/Content/Backdrop";
 import AnimatedButton from "@/components/home/AnimatedButton";
 
 const ease = "duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]";
@@ -38,6 +39,7 @@ export default function ContactForm() {
         return;
       }
       setStatus("sent");
+      window.dispatchEvent(new Event(PULSE));
     } catch {
       setError("Couldn't connect. Check your internet and try again.");
       setStatus("idle");

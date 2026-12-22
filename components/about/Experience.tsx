@@ -18,7 +18,12 @@ const Experience = () => {
         <ResumeButtons />
       </div>
 
-      <div className="border-b border-white/15">
+      <div className="job-list relative border-b border-white/15">
+        {/* Draws itself down through the logos while scrolling */}
+        <span
+          aria-hidden="true"
+          className="job-line absolute inset-y-0 left-[21px] md:left-[27px] w-0.5 origin-top bg-emerald-400"
+        />
         {data.map((experience, index) => {
           const isOpen = open === index;
 
@@ -45,7 +50,7 @@ const Experience = () => {
                     alt=""
                     width={56}
                     height={56}
-                    className="w-11 h-11 md:w-14 md:h-14 shrink-0 rounded-full object-contain"
+                    className="job-logo w-11 h-11 md:w-14 md:h-14 shrink-0 rounded-full object-contain"
                     style={{ background: experience.iconBg }}
                   />
 

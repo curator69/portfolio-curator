@@ -71,6 +71,7 @@ export default function Filter<T extends string>({
     >
       <div
         role="group"
+        data-nodrag
         aria-label="Filter projects"
         className={`relative grid touch-pan-y select-none ${
           dragging ? "cursor-grabbing" : "cursor-grab"

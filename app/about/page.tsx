@@ -1,4 +1,5 @@
 import Experience from "@/components/about/Experience";
+import LitText from "@/components/about/LitText";
 import Skills from "@/components/about/Skills";
 import PageHeader from "@/components/home/PageHeader";
 import { pageMetadata } from "@/metadata";
@@ -21,7 +22,7 @@ export default function Page() {
 
       <div className="max-w-5xl mx-auto">
         <div className="mb-12 md:mb-20 max-w-[68ch] text-gray-300 leading-relaxed">
-          <p className="text-base md:text-lg mb-4 md:mb-6">
+          <LitText>
             I&apos;m a Software Engineer with almost four years of production
             experience across the full stack, building with{" "}
             <Tech text="React" />, <Tech text="Next.js" />,{" "}
@@ -32,8 +33,8 @@ export default function Page() {
             booking platforms, real estate tools, and security dashboards — and
             I&apos;m comfortable owning a feature end to end, from REST API
             design through to a polished, accessible UI.
-          </p>
-          <p className="text-base md:text-lg mb-4 md:mb-6">
+          </LitText>
+          <LitText>
             I optimize for the metrics that matter: virtualizing and memoizing
             large data tables to cut render time, shaping API contracts to
             eliminate data-mismatch bugs, and tuning Core Web Vitals (I&apos;ve
@@ -44,12 +45,12 @@ export default function Page() {
             <Tech text="Vue.js" />, <Tech text="Nuxt.js" />,{" "}
             <Tech text="Golang" />, and <Tech text="Three.js" /> when a project
             calls for it.
-          </p>
-          <p className="text-base md:text-lg mb-4 md:mb-6">
+          </LitText>
+          <LitText>
             I care about code that&apos;s easy for the next engineer to extend —
             clear conventions, typed boundaries, and components built to be
             reused, not rewritten.
-          </p>
+          </LitText>
         </div>
 
         <Experience />

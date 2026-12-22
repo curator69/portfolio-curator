@@ -8,8 +8,8 @@ const Home = () => (
   <div className="relative h-[100dvh] overflow-hidden bg-black flex flex-col items-center justify-center px-4">
     <ParticleField />
 
-    <div className="absolute top-6 left-6">
-      <Monogram letter="R" size="md" animated={false} />
+    <div className="absolute top-5 left-5">
+      <Monogram />
     </div>
 
     <article className="relative flex flex-col items-center text-center">

@@ -1,0 +1,140 @@
+.logo {
+  width: 56px;
+  height: 56px;
+  overflow: visible;
+  fill: none;
+  stroke-linecap: round;
+
+  @media (min-width: 640px) {
+    width: 64px;
+    height: 64px;
+  }
+}
+
+.ring {
+  fill: rgba(0, 0, 0, 0.6);
+  stroke: rgba(52, 211, 153, 0.25);
+  transition: stroke 0.6s var(--ease);
+}
+
+/* A streak of light running round the ring */
+.comet {
+  stroke: #6ee7b7;
+  stroke-width: 1.8;
+  stroke-dasharray: 14 86;
+  animation: run 7s linear infinite;
+}
+
+.turn,
+.orbit {
+  transform-origin: 50px 50px;
+}
+
+.turn {
+  transition: transform 1.4s var(--ease);
+}
+
+.orbit {
+  animation: orbit 40s linear infinite reverse;
+}
+
+.dot {
+  fill: #34d399;
+}
+
+.star {
+  stroke: rgba(52, 211, 153, 0.55);
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0;
+  transition:
+    stroke-dashoffset 1.2s var(--ease),
+    opacity 0.4s;
+}
+
+.letter {
+  fill: #34d399;
+  transition: fill 0.6s var(--ease);
+  animation: fill-in 0.9s var(--ease) 0.75s backwards;
+}
+
+.outline {
+  stroke: #34d399;
+  stroke-width: 2.5;
+  stroke-dasharray: 1;
+  animation: trace 1.2s cubic-bezier(0.65, 0, 0.35, 1) backwards;
+}
+
+.light {
+  stroke: #ecfdf5;
+  stroke-width: 4;
+  stroke-dasharray: 12 88;
+  opacity: 0;
+  animation: circle-letter 6s ease-in-out 2.2s infinite;
+}
+
+.logo:hover,
+:focus-visible > .logo {
+  .ring {
+    stroke: rgba(52, 211, 153, 0.7);
+  }
+
+  .turn {
+    transform: rotate(144deg);
+  }
+
+  .star {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+
+  .letter {
+    fill: #fff;
+  }
+}
+
+/* Waits for the page transition's curtain to lift */
+:global([data-hold]) .logo * {
+  animation-play-state: paused;
+}
+
+@keyframes run {
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+
+@keyframes orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes trace {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes fill-in {
+  from {
+    fill-opacity: 0;
+  }
+}
+
+/* One lap round the R, then a rest */
+@keyframes circle-letter {
+  0% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+  6%,
+  28% {
+    opacity: 1;
+  }
+  36%,
+  100% {
+    stroke-dashoffset: -100;
+    opacity: 0;
+  }
+}

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 
-const SIZE = 104; // canvas; larger than the logo so the glow isn't cut off
+const SIZE = 104; // drawing units; the logo is the middle 64, the rest is glow
 const R =
   "M30,20 h40 a20,20 0 0 1 0,40 h-10 l25,30 h-25 l-20,-30 h-10 v30 h-20 v-70 Z M30,34 h38 a6,6 0 0 1 0,12 h-38 Z";
 const LETTER = 0.42; // px per unit of the path above
@@ -18,8 +18,8 @@ const rings = [
 
 const easeOut = (t: number) => 1 - (1 - t) ** 4;
 
-// The logo: a solid R inside spinning rings. It turns towards the cursor, and
-// spins round when hovered.
+// The logo: a silver R inside spinning rings, whose lights reflect off it. It
+// turns towards the cursor, and spins round throwing sparks when hovered.
 const Monogram = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -30,8 +30,9 @@ const Monogram = () => {
     if (!canvas || !ctx || !box) return;
 
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const ratio = Math.min(window.devicePixelRatio || 1, 3);
-    canvas.width = canvas.height = SIZE * ratio;
+    const ratio =
+      (Math.min(window.devicePixelRatio || 1, 3) * canvas.clientWidth) / SIZE;
+    canvas.width = canvas.height = Math.round(SIZE * ratio);
     const letter = new Path2D(R);
     const look = { x: 0.35, y: 0.3 }; // where it's turning to
     let yaw = look.x;
@@ -44,6 +45,14 @@ const Monogram = () => {
     let clock = 900;
     let last = performance.now();
     let frame = 0;
+    const tips = rings.map(() => ({ x: 0, y: 0, z: 0 })); // the ring lights
+    let sparks: {
+      x: number;
+      y: number;
+      vx: number;
+      vy: number;
+      life: number;
+    }[] = [];
 
     const drawRings = (front: boolean, open: number) => {
       const cosY = Math.cos(yaw * 0.6);
@@ -51,7 +60,7 @@ const Monogram = () => {
       const cosP = Math.cos(pitch * 0.6);
       const sinP = Math.sin(pitch * 0.6);
 
-      for (const { radius, axis, flip, run, tail } of rings) {
+      rings.forEach(({ radius, axis, flip, run, tail }, index) => {
         const r = radius * open * (1 + energy * 0.06);
         const turn = clock * flip + axis;
         const cosT = Math.cos(turn);
@@ -95,6 +104,7 @@ const Monogram = () => {
         }
 
         const tip = point(head);
+        tips[index] = tip;
         if (tip.z >= 0 === front) {
           const near = 0.5 + tip.z / r / 2 || 0.5;
           ctx.fillStyle = `rgba(236, 253, 245, ${(0.4 + near * 0.6) * open})`;
@@ -105,7 +115,7 @@ const Monogram = () => {
           ctx.fill();
           ctx.shadowBlur = 0;
         }
-      }
+      });
     };
 
     const drawLetter = (open: number) => {
@@ -128,7 +138,7 @@ const Monogram = () => {
         );
         ctx.translate(-49, -55);
         if (i < LAYERS - 1) {
-          ctx.fillStyle = `rgb(${4 + slice * 8}, ${64 + slice * 62}, ${48 + slice * 44})`;
+          ctx.fillStyle = `rgb(${14 + slice * 44}, ${38 + slice * 40}, ${36 + slice * 52})`;
           ctx.fill(letter, "evenodd");
         } else {
           // A band of light slides over the face as it turns
@@ -137,20 +147,53 @@ const Monogram = () => {
             0.88
           );
           const metal = ctx.createLinearGradient(5, 15, 95, 90);
-          metal.addColorStop(0, "#10b981");
-          metal.addColorStop(shine - 0.1, "#34d399");
-          metal.addColorStop(shine, "#f0fdf9");
-          metal.addColorStop(shine + 0.1, "#34d399");
-          metal.addColorStop(1, "#059669");
+          metal.addColorStop(0, "#8b93a3");
+          metal.addColorStop(shine - 0.12, "#aab1be");
+          metal.addColorStop(shine, "#ffffff");
+          metal.addColorStop(shine + 0.12, "#aab1be");
+          metal.addColorStop(1, "#6b7385");
           ctx.fillStyle = metal;
           ctx.fill(letter, "evenodd");
-          ctx.strokeStyle = "rgba(209, 250, 229, 0.75)";
+          // The ring lights shine on the metal as they pass in front of it
+          for (const { x, y, z } of tips) {
+            if (z <= 0 || Math.abs(cos) < 0.3) continue;
+            const lx = x / (size * cos) + 49;
+            const ly = y / (size * Math.cos(pitch)) + 55;
+            const spot = ctx.createRadialGradient(lx, ly, 0, lx, ly, 46);
+            spot.addColorStop(0, "rgba(16, 185, 129, 0.95)");
+            spot.addColorStop(1, "rgba(16, 185, 129, 0)");
+            ctx.fillStyle = spot;
+            ctx.fill(letter, "evenodd");
+          }
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
           ctx.lineWidth = 1.4;
           ctx.stroke(letter);
         }
         ctx.restore();
       }
       ctx.restore();
+    };
+
+    const drawSparks = (ms: number) => {
+      if (hovered)
+        for (const { x, y } of tips)
+          if (Math.random() < ms / 45)
+            sparks.push({
+              x,
+              y,
+              vx: x * 0.0006 + (Math.random() - 0.5) * 0.03,
+              vy: y * 0.0006 + (Math.random() - 0.5) * 0.03,
+              life: 1,
+            });
+      sparks = sparks.filter((s) => (s.life -= ms / 650) > 0);
+      for (const s of sparks) {
+        s.x += s.vx * ms;
+        s.y += s.vy * ms;
+        ctx.fillStyle = `rgba(167, 243, 208, ${s.life})`;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, 0.4 + s.life * 0.7, 0, Math.PI * 2);
+        ctx.fill();
+      }
     };
 
     const draw = (now: number) => {
@@ -183,6 +226,7 @@ const Monogram = () => {
       drawRings(false, open);
       drawLetter(open);
       drawRings(true, open);
+      drawSparks(ms);
       if (!still) frame = requestAnimationFrame(draw);
     };
 
@@ -192,9 +236,15 @@ const Monogram = () => {
     }
 
     const onMove = (e: PointerEvent) => {
-      const { left, top } = box.getBoundingClientRect();
-      look.x = Math.min(Math.max((e.clientX - left - 32) / 900, -0.5), 0.5);
-      look.y = Math.min(Math.max((e.clientY - top - 32) / 900, -0.5), 0.6);
+      const { left, top, width } = box.getBoundingClientRect();
+      look.x = Math.min(
+        Math.max((e.clientX - left - width / 2) / 900, -0.5),
+        0.5
+      );
+      look.y = Math.min(
+        Math.max((e.clientY - top - width / 2) / 900, -0.5),
+        0.6
+      );
     };
     const onEnter = () => {
       hovered = true;
@@ -224,11 +274,11 @@ const Monogram = () => {
   }, []);
 
   return (
-    <span className="relative block w-16 h-16">
+    <span className="relative block w-16 h-16 md:w-20 md:h-20">
       <canvas
         ref={canvasRef}
         aria-hidden="true"
-        className="absolute -inset-5 w-[104px] h-[104px] max-w-none pointer-events-none"
+        className="absolute -left-[31.25%] -top-[31.25%] w-[162.5%] h-[162.5%] max-w-none pointer-events-none"
       />
     </span>
   );

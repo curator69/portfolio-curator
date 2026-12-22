@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Personal portfolio site (Next.js 14 App Router, TypeScript, Tailwind CSS). Being moved from Vercel (https://portfolio-curator.vercel.app) to Netlify; build settings are in `netlify.toml` (`npm run build`, publish `.next`, Node version pinned there).
+Personal portfolio site (Next.js 16 App Router, TypeScript, Tailwind CSS). Being moved from Vercel (https://portfolio-curator.vercel.app) to Netlify; build settings are in `netlify.toml` (`npm run build`, publish `.next`, Node version pinned there).
 
 ## Commands
 
@@ -12,7 +12,7 @@ Personal portfolio site (Next.js 14 App Router, TypeScript, Tailwind CSS). Being
 npm run dev      # dev server
 npm run build    # production build; postbuild runs next-sitemap to regenerate public/sitemap*.xml and robots.txt
 npm run start    # serve the production build locally
-npm run lint     # eslint with eslint-config-next/core-web-vitals
+npm run lint     # eslint (flat config, eslint-config-next/core-web-vitals)
 ```
 
 There is no test runner configured in this repo.

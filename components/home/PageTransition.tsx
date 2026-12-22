@@ -46,7 +46,7 @@ const PageTransition = ({ children }: { children: React.ReactNode }) => {
   const rim = useRef<SVGPathElement>(null);
   const sheet = useRef<SVGPathElement>(null);
   const name = useRef<HTMLDivElement>(null);
-  const arrive = useRef<() => void>();
+  const arrive = useRef<(() => void) | undefined>(undefined);
   const [label, setLabel] = useState<string | null>(null);
   // Pauses the new page's entrance so it plays as the curtain lifts, not under it
   const [hold, setHold] = useState(false);

@@ -120,7 +120,7 @@ export default function ProjectsGrid() {
             key={project.name}
             data-card
             style={{ viewTransitionName: `more-${index}-${project.type}` }}
-            className="grid gap-x-8 gap-y-3 border-t border-white/15 py-6 md:grid-cols-[1fr_2fr_auto] md:items-baseline"
+            className="grid gap-x-8 gap-y-3 border-t border-white/15 py-6 md:grid-cols-[220px_1fr_220px] md:items-baseline"
           >
             <h3 className="text-lg font-bold">{project.name}</h3>
             <div>
@@ -131,7 +131,7 @@ export default function ProjectsGrid() {
                 {project.technologies.join(", ")}
               </p>
             </div>
-            <ProjectLinks {...project} />
+            <ProjectLinks {...project} className="md:justify-end" />
           </li>
         ))}
       </ul>

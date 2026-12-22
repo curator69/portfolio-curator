@@ -247,7 +247,7 @@ input:-webkit-autofill:focus {
 }
 
 /* Set by PageTransition while the curtain is down */
-[data-hold] :is(.page-enter, .rise, .letter-rise) {
+[data-hold] :is(.page-enter, .rise, .letter-rise, .signal) {
   animation-play-state: paused;
 }
 

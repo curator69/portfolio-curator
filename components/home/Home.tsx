@@ -29,7 +29,7 @@ const Home = () => (
         className="rise mt-8 md:mt-10 flex gap-3 sm:gap-4"
         style={{ animationDelay: "0.6s" }}
       >
-        <span data-shape>
+        <span data-shape className="flex">
           <AnimatedButton href="/projects" text="See projects" primary />
         </span>
         <AnimatedButton href="/about" text="About me" />

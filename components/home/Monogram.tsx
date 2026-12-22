@@ -1,40 +1,237 @@
-import styles from "./Monogram.module.scss";
+"use client";
 
+import { useEffect, useRef } from "react";
+
+const SIZE = 104; // canvas; larger than the logo so the glow isn't cut off
 const R =
   "M30,20 h40 a20,20 0 0 1 0,40 h-10 l25,30 h-25 l-20,-30 h-10 v30 h-20 v-70 Z M30,34 h38 a6,6 0 0 1 0,12 h-38 Z";
+const LETTER = 0.42; // px per unit of the path above
+const LAYERS = 9; // slices that make up the letter's thickness
+const SEGMENTS = 80;
 
-// Five points on the ring. Rounded, as Node and browsers can differ in the last
-// digit, which would break hydration.
-const dots = [0, 1, 2, 3, 4].map((i) => {
-  const angle = ((i * 2) / 5) * Math.PI - Math.PI / 2;
-  return [Math.cos(angle), Math.sin(angle)].map((n) =>
-    (50 + n * 46).toFixed(2)
+// A gyroscope: each ring flips around its own axis while a light runs along it
+const rings = [
+  { radius: 33, axis: 0.5, flip: 0.00022, run: 0.0011, tail: 0.42 },
+  { radius: 28.5, axis: 1.75, flip: -0.00042, run: -0.0016, tail: 0.36 },
+  { radius: 24, axis: 2.7, flip: 0.0006, run: 0.0021, tail: 0.3 },
+];
+
+const easeOut = (t: number) => 1 - (1 - t) ** 4;
+
+// The logo: a solid R inside spinning rings. It turns towards the cursor, and
+// spins round when hovered.
+const Monogram = () => {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext("2d");
+    const box = canvas?.parentElement;
+    if (!canvas || !ctx || !box) return;
+
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const ratio = Math.min(window.devicePixelRatio || 1, 3);
+    canvas.width = canvas.height = SIZE * ratio;
+    const letter = new Path2D(R);
+    const look = { x: 0.35, y: 0.3 }; // where it's turning to
+    let yaw = look.x;
+    let pitch = look.y;
+    let spin = 0;
+    let turns = 0; // full turns asked for by hovering
+    let hovered = false;
+    let energy = 0; // eases to 1 while hovered
+    let entered = still ? 1 : 0;
+    let clock = 900;
+    let last = performance.now();
+    let frame = 0;
+
+    const drawRings = (front: boolean, open: number) => {
+      const cosY = Math.cos(yaw * 0.6);
+      const sinY = Math.sin(yaw * 0.6);
+      const cosP = Math.cos(pitch * 0.6);
+      const sinP = Math.sin(pitch * 0.6);
+
+      for (const { radius, axis, flip, run, tail } of rings) {
+        const r = radius * open * (1 + energy * 0.06);
+        const turn = clock * flip + axis;
+        const cosT = Math.cos(turn);
+        const sinT = Math.sin(turn);
+        const cosA = Math.cos(axis);
+        const sinA = Math.sin(axis);
+
+        const point = (angle: number) => {
+          // Flip the circle around its axis, then turn with the whole logo
+          const u = Math.cos(angle) * r;
+          const v = Math.sin(angle) * r * cosT;
+          let z = Math.sin(angle) * r * sinT;
+          let x = u * cosA - v * sinA;
+          let y = u * sinA + v * cosA;
+          [x, z] = [x * cosY + z * sinY, z * cosY - x * sinY];
+          [y, z] = [y * cosP - z * sinP, z * cosP + y * sinP];
+          const near = 1 + z / 150;
+          return { x: x * near, y: y * near, z };
+        };
+
+        const head = clock * run;
+        const back = run > 0 ? -1 : 1;
+        for (let i = 0; i < SEGMENTS; i++) {
+          const from = point(head + (back * i * Math.PI * 2) / SEGMENTS);
+          const to = point(head + (back * (i + 1.02) * Math.PI * 2) / SEGMENTS);
+          if (from.z >= 0 !== front) continue;
+          const depth = 0.5 + from.z / r / 2 || 0.5; // 0 far, 1 near
+          const light = Math.max(1 - i / SEGMENTS / tail, 0) ** 2;
+          ctx.strokeStyle = `rgba(${52 + 160 * light}, ${211 + 40 * light}, ${153 + 80 * light}, ${
+            (0.1 +
+              depth * 0.22 +
+              energy * 0.12 +
+              light * (0.35 + depth * 0.5)) *
+            open
+          })`;
+          ctx.lineWidth = 0.7 + depth * 0.5 + light * (0.5 + depth * 0.9);
+          ctx.beginPath();
+          ctx.moveTo(from.x, from.y);
+          ctx.lineTo(to.x, to.y);
+          ctx.stroke();
+        }
+
+        const tip = point(head);
+        if (tip.z >= 0 === front) {
+          const near = 0.5 + tip.z / r / 2 || 0.5;
+          ctx.fillStyle = `rgba(236, 253, 245, ${(0.4 + near * 0.6) * open})`;
+          ctx.shadowColor = "#34d399";
+          ctx.shadowBlur = 8 * ratio;
+          ctx.beginPath();
+          ctx.arc(tip.x, tip.y, 1 + near * 1.1, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.shadowBlur = 0;
+        }
+      }
+    };
+
+    const drawLetter = (open: number) => {
+      const turn = yaw + spin - (1 - open) * Math.PI * 1.5;
+      const cos = Math.cos(turn);
+      const facing = cos >= 0;
+      ctx.save();
+      ctx.globalAlpha = Math.min(open * 2, 1);
+      for (let i = 0; i < LAYERS; i++) {
+        // Slices from the far side to the near one
+        const slice = i / (LAYERS - 1);
+        const z = (facing ? slice - 0.5 : 0.5 - slice) * 7;
+        const size = LETTER * (0.6 + open * 0.4);
+        ctx.save();
+        ctx.translate(z * Math.sin(turn), -z * Math.sin(pitch) * 0.9);
+        // Never quite edge-on, where a flat shape would vanish
+        ctx.scale(
+          size * (Math.abs(cos) < 0.04 ? 0.04 : cos),
+          size * Math.cos(pitch)
+        );
+        ctx.translate(-49, -55);
+        if (i < LAYERS - 1) {
+          ctx.fillStyle = `rgb(${4 + slice * 8}, ${64 + slice * 62}, ${48 + slice * 44})`;
+          ctx.fill(letter, "evenodd");
+        } else {
+          // A band of light slides over the face as it turns
+          const shine = Math.min(
+            Math.max(0.5 - Math.sin(turn) * 0.6, 0.12),
+            0.88
+          );
+          const metal = ctx.createLinearGradient(5, 15, 95, 90);
+          metal.addColorStop(0, "#10b981");
+          metal.addColorStop(shine - 0.1, "#34d399");
+          metal.addColorStop(shine, "#f0fdf9");
+          metal.addColorStop(shine + 0.1, "#34d399");
+          metal.addColorStop(1, "#059669");
+          ctx.fillStyle = metal;
+          ctx.fill(letter, "evenodd");
+          ctx.strokeStyle = "rgba(209, 250, 229, 0.75)";
+          ctx.lineWidth = 1.4;
+          ctx.stroke(letter);
+        }
+        ctx.restore();
+      }
+      ctx.restore();
+    };
+
+    const draw = (now: number) => {
+      const ms = Math.min(Math.max(now - last, 0), 50);
+      last = now;
+      const ease = (rate: number) => 1 - Math.exp(-ms * rate);
+      // Waits under the page transition's curtain
+      if (!canvas.closest("[data-hold]"))
+        entered = Math.min(entered + ms / 1500, 1);
+      energy += ((hovered ? 1 : 0) - energy) * ease(0.005);
+      clock += ms * (1 + energy * 1.8);
+      yaw += (look.x + Math.sin(clock * 0.0007) * 0.16 - yaw) * ease(0.005);
+      pitch += (look.y + Math.cos(clock * 0.0009) * 0.1 - pitch) * ease(0.005);
+      spin += (turns * Math.PI * 2 - spin) * ease(0.0042);
+      const open = still ? 1 : easeOut(entered);
+
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      ctx.clearRect(0, 0, SIZE, SIZE);
+      ctx.translate(SIZE / 2, SIZE / 2);
+
+      const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, 44);
+      glow.addColorStop(
+        0,
+        `rgba(16, 185, 129, ${(0.26 + energy * 0.2) * open})`
+      );
+      glow.addColorStop(1, "rgba(16, 185, 129, 0)");
+      ctx.fillStyle = glow;
+      ctx.fillRect(-SIZE / 2, -SIZE / 2, SIZE, SIZE);
+
+      drawRings(false, open);
+      drawLetter(open);
+      drawRings(true, open);
+      if (!still) frame = requestAnimationFrame(draw);
+    };
+
+    if (still) {
+      draw(last);
+      return;
+    }
+
+    const onMove = (e: PointerEvent) => {
+      const { left, top } = box.getBoundingClientRect();
+      look.x = Math.min(Math.max((e.clientX - left - 32) / 900, -0.5), 0.5);
+      look.y = Math.min(Math.max((e.clientY - top - 32) / 900, -0.5), 0.6);
+    };
+    const onEnter = () => {
+      hovered = true;
+      turns++;
+    };
+    const onLeave = () => {
+      hovered = false;
+    };
+
+    // Rests while scrolled out of view
+    const seen = new IntersectionObserver(([entry]) => {
+      cancelAnimationFrame(frame);
+      last = performance.now();
+      if (entry.isIntersecting) frame = requestAnimationFrame(draw);
+    });
+    seen.observe(canvas);
+    window.addEventListener("pointermove", onMove);
+    box.addEventListener("pointerenter", onEnter);
+    box.addEventListener("pointerleave", onLeave);
+    return () => {
+      cancelAnimationFrame(frame);
+      seen.disconnect();
+      window.removeEventListener("pointermove", onMove);
+      box.removeEventListener("pointerenter", onEnter);
+      box.removeEventListener("pointerleave", onLeave);
+    };
+  }, []);
+
+  return (
+    <span className="relative block w-16 h-16">
+      <canvas
+        ref={canvasRef}
+        aria-hidden="true"
+        className="absolute -inset-5 w-[104px] h-[104px] max-w-none pointer-events-none"
+      />
+    </span>
   );
-});
-const star = `M${[0, 2, 4, 1, 3].map((i) => dots[i].join(" ")).join(" L")} Z`;
-
-// The R is drawn by a line of light, which then keeps circling it. On hover the
-// dots around it turn and link up, like the network on the home page.
-const Monogram = () => (
-  <svg viewBox="0 0 100 100" aria-hidden="true" className={styles.logo}>
-    <circle cx="50" cy="50" r="46" className={styles.ring} />
-    <circle cx="50" cy="50" r="46" pathLength={100} className={styles.comet} />
-
-    <g className={styles.turn}>
-      <g className={styles.orbit}>
-        <path d={star} pathLength={1} className={styles.star} />
-        {dots.map(([x, y]) => (
-          <circle key={x + y} cx={x} cy={y} r="2.6" className={styles.dot} />
-        ))}
-      </g>
-    </g>
-
-    <g transform="translate(50 50) scale(0.58) translate(-49 -55)">
-      <path d={R} fillRule="evenodd" className={styles.letter} />
-      <path d={R} pathLength={1} className={styles.outline} />
-      <path d={R} pathLength={100} className={styles.light} />
-    </g>
-  </svg>
-);
+};
 
 export default Monogram;

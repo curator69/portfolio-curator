@@ -1,39 +1,44 @@
+import { useEffect, useRef } from "react";
 import { Slider } from "@/store/useSlider";
+import Backdrop from "./Backdrop";
 import styles from "./Content.module.scss";
-import { useRef } from "react";
 
 type Props = {
   children: React.ReactNode;
   slider: Slider;
+  pathname: string;
+  onClose: () => void;
 };
 
-const Content = ({ children, slider }: Props) => {
-  const contentRef = useRef<HTMLDivElement>(null);
+const Content = ({ children, slider, pathname, onClose }: Props) => {
+  const scrollRef = useRef<HTMLDivElement>(null);
 
+  // This div scrolls instead of the window, so Next can't reset it for us
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ top: 0, behavior: "instant" });
+  }, [pathname]);
+
+  useEffect(() => {
+    if (scrollRef.current) scrollRef.current.inert = slider !== null;
+  }, [slider]);
 
   return (
-    <div
-      className={styles.mainWrapper}
-      style={{
-        top: !slider ? 0 : slider === "navigation" ? "50px" : "-50px",
-        right: slider ? "200px" : 0,
-        borderTopRightRadius: !slider
-          ? 0
-          : slider === "navigation"
-            ? "50px"
-            : "0px",
-        borderBottomRightRadius: !slider
-          ? 0
-          : slider === "socials"
-            ? "50px"
-            : "0px",
-        backgroundColor: "black", // Ensure background color is set
-        overflow: "hidden", // Hide the overflow including scrollbar
-      }}
-    >
-      <div ref={contentRef} className={styles.contentInner}>
-        {children}
+    <div className={`${styles.slab} ${slider ? styles[slider] : ""}`}>
+      <Backdrop pathname={pathname} />
+      <div ref={scrollRef} className={styles.scroll}>
+        <div key={pathname} className="page-enter">
+          {children}
+        </div>
       </div>
+      {slider && (
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-label="Close menu"
+          className={styles.close}
+          onClick={onClose}
+        />
+      )}
     </div>
   );
 };

@@ -64,7 +64,7 @@ export const projects: Project[] = [
     name: "Mapp",
     description:
       "A sophisticated mapping solution for construction enterprises that revolutionizes site management by integrating geospatial visualization with comprehensive documentation. Features an innovative timeline slider that brings construction projects to life across the cityscape, offering real-time insights into site locations, operational schedules, and project documentation in an intuitive, interactive interface.",
-    technologies: ["Next.js", "TypeScript", "Tailwind CSS", "MongDB", "NestJs"],
+    technologies: ["Next.js", "TypeScript", "Tailwind CSS", "MongoDB", "NestJS"],
     type: "Professional",
   },
   {
@@ -99,7 +99,7 @@ export const projects: Project[] = [
     technologies: [
       "Golang",
       "Chi",
-      "sql",
+      "SQL",
       "React",
       "Tailwind CSS",
       "Docker",
@@ -112,7 +112,7 @@ export const projects: Project[] = [
     name: "Ticketing",
     description:
       "A ticketing system built with Golang and Chi. It allows users to create, view, and manage tickets. It also includes authentication and authorization features.",
-    technologies: ["Golang", "Chi", "postgresql"],
+    technologies: ["Golang", "Chi", "PostgreSQL"],
     code_link: "https://github.com/curator69/ticketing",
     type: "Personal",
   },

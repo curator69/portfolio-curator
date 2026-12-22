@@ -1,122 +1,131 @@
-import { useState, useEffect, useRef } from "react";
+"use client";
+
+import { useEffect, useRef } from "react";
 import { Orbitron } from "next/font/google";
 
-const orbitron = Orbitron({
+export const orbitron = Orbitron({
   subsets: ["latin"],
   weight: "700",
 });
 
-const crypticChars =
-  "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*()_+-=[]{}|;:,.<>?/\\~`";
+// One letter's slice of the metallic light that runs across a whole word
+export const lightStyle = (index: number, length: number) => ({
+  backgroundImage:
+    "linear-gradient(90deg, #5b6472 calc(var(--light, 50%) - 48%), #fff var(--light, 50%), #5b6472 calc(var(--light, 50%) + 48%))",
+  backgroundSize: `${length * 100}% 100%`,
+  backgroundPosition: `${(index / (length - 1)) * 100}% 0`,
+});
+
+const crypticChars = "ABCDEFGHKLMNPRSTUVXYZ0123456789#$%&*+=?/";
 
 interface CrypticNameProps {
   text: string;
   className?: string;
 }
 
-const CrypticName: React.FC<CrypticNameProps> = ({ text, className = "" }) => {
-  const [displayText, setDisplayText] = useState("");
-  const [letterStates, setLetterStates] = useState<string[]>([]);
-  const [reducedMotion, setReducedMotion] = useState(false);
-  const intervalRefs = useRef<{ [key: number]: NodeJS.Timeout }>({});
+const CrypticName = ({ text, className = "" }: CrypticNameProps) => {
+  const nameRef = useRef<HTMLHeadingElement>(null);
+  const timers = useRef(new Map<HTMLElement, ReturnType<typeof setInterval>>());
 
   useEffect(() => {
-    const intervals = intervalRefs.current;
+    const running = timers.current;
+    return () => running.forEach((timer) => clearInterval(timer));
+  }, []);
+
+  // A light passes over the letters: it sweeps in on load, then follows the
+  // cursor. --light is its position across the name, in %.
+  useEffect(() => {
+    const name = nameRef.current;
+    if (!name || window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+      return;
+
+    let light = -40;
+    let target = 50;
+    let frame = 0;
+    let last = performance.now();
+
+    const move = (now: number) => {
+      const dt = Math.min((now - last) / 16.67, 3);
+      last = now;
+      light += (target - light) * (1 - Math.pow(0.955, dt));
+      const settled = Math.abs(target - light) < 0.05;
+      name.style.setProperty("--light", `${light.toFixed(2)}%`);
+      frame = settled ? 0 : requestAnimationFrame(move);
+    };
+    const aim = (to: number) => {
+      target = to;
+      if (frame) return;
+      last = performance.now();
+      frame = requestAnimationFrame(move);
+    };
+    const onMove = (e: PointerEvent) => {
+      const box = name.getBoundingClientRect();
+      const at = ((e.clientX - box.left) / box.width) * 100;
+      aim(Math.min(110, Math.max(-10, at)));
+    };
+    const onLeave = () => aim(50);
+
+    aim(50);
+    window.addEventListener("pointermove", onMove);
+    document.documentElement.addEventListener("pointerleave", onLeave);
     return () => {
-      Object.values(intervals).forEach(clearInterval);
+      cancelAnimationFrame(frame);
+      window.removeEventListener("pointermove", onMove);
+      document.documentElement.removeEventListener("pointerleave", onLeave);
     };
   }, []);
 
-  useEffect(() => {
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    if (mq.matches) {
-      setReducedMotion(true);
-      setDisplayText(text);
-      setLetterStates(text.split(""));
-    }
-    const handleChange = (e: MediaQueryListEvent) => {
-      setReducedMotion(e.matches);
-      if (e.matches) {
-        setDisplayText(text);
-        setLetterStates(text.split(""));
-      }
-    };
-    mq.addEventListener("change", handleChange);
-    return () => mq.removeEventListener("change", handleChange);
-  }, [text]);
+  // Writes to the DOM directly: the text never changes in React, so there's
+  // nothing to re-render while a letter scrambles.
+  const scramble = (el: HTMLElement, original: string) => {
+    if (
+      timers.current.has(el) ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      return;
 
-  // Typewriter effect — skip if reduced motion
-  useEffect(() => {
-    if (reducedMotion) return;
-    if (displayText.length < text.length) {
-      const timeout = setTimeout(() => {
-        setDisplayText(text.slice(0, displayText.length + 1));
-        setLetterStates((prev) => [...prev, text[displayText.length]]);
-      }, 150);
-
-      return () => clearTimeout(timeout);
-    }
-  }, [displayText, text, reducedMotion]);
-
-  const handleMouseEnter = (index: number) => {
-    if (reducedMotion) return;
-
-    if (intervalRefs.current[index]) {
-      clearInterval(intervalRefs.current[index]);
-    }
-
-    const originalChar = text[index];
-    let iterations = 0;
-    const maxIterations = 10;
-
-    intervalRefs.current[index] = setInterval(() => {
-      if (iterations >= maxIterations) {
-        setLetterStates((prev) => {
-          const newStates = [...prev];
-          newStates[index] = originalChar;
-          return newStates;
-        });
-        clearInterval(intervalRefs.current[index]);
+    el.style.width = `${el.offsetWidth}px`; // stops neighbours from jumping
+    let step = 0;
+    const timer = setInterval(() => {
+      if (++step > 8) {
+        clearInterval(timer);
+        timers.current.delete(el);
+        el.textContent = original;
+        el.style.width = "";
         return;
       }
-
-      setLetterStates((prev) => {
-        const newStates = [...prev];
-        const randomChar =
-          crypticChars[Math.floor(Math.random() * crypticChars.length)];
-        newStates[index] = randomChar;
-        return newStates;
-      });
-
-      iterations++;
-    }, 100);
-  };
-
-  const handleMouseLeave = (index: number) => {
-    if (reducedMotion) return;
-    if (intervalRefs.current[index]) {
-      clearInterval(intervalRefs.current[index]);
-
-      setLetterStates((prev) => {
-        const newStates = [...prev];
-        newStates[index] = text[index];
-        return newStates;
-      });
-    }
+      el.textContent =
+        crypticChars[Math.floor(Math.random() * crypticChars.length)];
+    }, 55);
+    timers.current.set(el, timer);
   };
 
   return (
     <h1
+      ref={nameRef}
+      aria-label={text}
       className={`${className} ${orbitron.className} tracking-tight whitespace-nowrap`}
     >
-      {displayText.split("").map((char, index) => (
+      {text.split("").map((char, index) => (
         <span
           key={index}
-          className="inline-block transition-all duration-200 hover:text-emerald-400"
-          onMouseEnter={() => handleMouseEnter(index)}
-          onMouseLeave={() => handleMouseLeave(index)}
+          aria-hidden="true"
+          className="inline-block overflow-hidden align-bottom"
+          onPointerEnter={(e) =>
+            scramble(e.currentTarget.firstElementChild as HTMLElement, char)
+          }
         >
-          {letterStates[index] || char}
+          {/* Each letter carries its own slice of the gradient, because
+              background-clip breaks when a child of the clipped text moves */}
+          <span
+            className="letter-rise inline-block text-center bg-clip-text text-transparent transition-colors duration-500 hover:text-emerald-400"
+            style={{
+              ...lightStyle(index, text.length),
+              animationDelay: `${index * 0.045}s`,
+            }}
+          >
+            {char}
+          </span>
         </span>
       ))}
     </h1>

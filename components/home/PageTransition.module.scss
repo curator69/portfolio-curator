@@ -1,0 +1,58 @@
+.curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+
+  svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+}
+
+/* Light runs through the letters for as long as the page takes to load */
+.name {
+  position: relative;
+  transform-origin: 0 0;
+  font-size: clamp(2.5rem, 11vw, 9rem);
+  line-height: 1;
+  letter-spacing: -0.025em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  will-change: transform;
+  animation: sweep 1.3s ease-in-out 0.3s infinite alternate backwards;
+}
+
+.letter {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+
+  span {
+    display: inline-block;
+    color: transparent;
+    background-clip: text;
+    -webkit-background-clip: text;
+    animation: letterUp 0.65s var(--ease) backwards;
+  }
+}
+
+@keyframes letterUp {
+  from {
+    transform: translateY(110%);
+  }
+}
+
+/* --light is registered in globals.css, which is what lets it animate */
+@keyframes sweep {
+  from {
+    --light: -20%;
+  }
+  to {
+    --light: 120%;
+  }
+}

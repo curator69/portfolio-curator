@@ -1,85 +1,51 @@
 import Link from "next/link";
-import { useState, useEffect } from "react";
 
 interface AnimatedButtonProps {
-  href: string;
+  href?: string; // without one, it's a submit button
   text: string;
-  show: boolean;
-  className?: string;
-  download?: string | boolean; // Prop to trigger download behavior
+  primary?: boolean;
+  download?: string;
+  disabled?: boolean;
 }
 
-const AnimatedButton: React.FC<AnimatedButtonProps> = ({
+const AnimatedButton = ({
   href,
   text,
-  show,
-  className = "",
+  primary = false,
   download,
-}) => {
-  const [isVisible, setIsVisible] = useState(false);
-  const [isHovered, setIsHovered] = useState(false);
+  disabled,
+}: AnimatedButtonProps) => {
+  const className = `group relative overflow-hidden rounded-full border px-5 py-2.5 text-sm md:text-base whitespace-nowrap transition-colors disabled:opacity-60 disabled:cursor-wait duration-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-400 ${
+    primary
+      ? "border-emerald-400 bg-emerald-400 text-black"
+      : "border-white/25 text-white hover:border-emerald-400 hover:text-black"
+  }`;
 
-  useEffect(() => {
-    if (!show) {
-      setIsVisible(false);
-      return;
-    }
-    const raf = requestAnimationFrame(() => setIsVisible(true));
-    return () => cancelAnimationFrame(raf);
-  }, [show]);
-
-  if (!show) return null;
-
-  // Shared styles and event handlers to keep the component DRY
-  const commonProps = {
-    className: `relative overflow-hidden transition-all duration-500 flex items-center justify-center ${isVisible ? "opacity-100" : "opacity-0"} ${className}`,
-    style: {
-      background: isHovered ? "rgba(255, 255, 255, 0.1)" : "transparent",
-      transform: isHovered ? "translateY(-3px)" : "translateY(0)",
-      boxShadow: isHovered ? "0 10px 20px rgba(0, 0, 0, 0.2)" : "none",
-    },
-    onMouseEnter: () => setIsHovered(true),
-    onMouseLeave: () => setIsHovered(false),
-  };
-
+  // The fill rises from below the button on hover
   const content = (
     <>
-      <span className="relative z-10">{text}</span>
       <span
-        className="absolute inset-0 z-0 overflow-hidden"
-        style={{
-          transform: isHovered ? "translateX(0)" : "translateX(-100%)",
-          transition: "transform 0.5s ease-out",
-          background:
-            "linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent)",
-          opacity: isHovered ? 1 : 0,
-        }}
+        className={`absolute inset-0 translate-y-full rounded-[50%] transition-[transform,border-radius] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-y-0 group-hover:rounded-none ${
+          primary ? "bg-white" : "bg-emerald-400"
+        }`}
       />
-      <span
-        className="absolute inset-0 z-0"
-        style={{
-          boxShadow: isHovered
-            ? "0 0 15px 5px rgba(255, 255, 255, 0.3) inset"
-            : "none",
-          transition: "all 0.5s ease",
-          opacity: isHovered ? 1 : 0,
-        }}
-      />
+      <span className="relative">{text}</span>
     </>
   );
 
-  // If download prop exists, use a standard <a> tag
-  if (download) {
+  if (!href)
     return (
-      <a href={href} download={download} {...commonProps}>
+      <button type="submit" disabled={disabled} className={className}>
         {content}
-      </a>
+      </button>
     );
-  }
 
-  // Otherwise, use Next.js Link for internal navigation
-  return (
-    <Link href={href} {...commonProps}>
+  return download ? (
+    <a href={href} download={download} className={className}>
+      {content}
+    </a>
+  ) : (
+    <Link href={href} className={className}>
       {content}
     </Link>
   );

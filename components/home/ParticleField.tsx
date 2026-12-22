@@ -1,314 +1,347 @@
-import { useState, useEffect, useRef } from "react";
+"use client";
 
-interface Particle {
-  x: number;
-  y: number;
-  size: number;
-  baseSize: number;
-  speedX: number;
-  speedY: number;
-  color: string;
-  opacity: number;
-  hue: number;
-}
+import { useEffect, useRef } from "react";
 
-interface ParticleFieldProps {
-  count?: number;
-  mouseEffect?: boolean;
-}
+const LINK = 130; // px between points that get joined
+const REACH = 190; // px around the cursor that responds
+const SPACING = 100; // px points try to keep between each other
+const MARGIN = 150; // points wrap this far off screen (> LINK, so no line pops)
 
-const ParticleField: React.FC<ParticleFieldProps> = ({
-  count = 50,
-  mouseEffect = true,
-}) => {
+const WAVE_SPEED = 0.75; // px per ms that a ripple spreads
+const WAVE_EDGE = 90; // px behind the ripple's front that still gets pushed
+const SIGNALS = 7; // lights travelling along the lines at once
+
+const wrap = (value: number, size: number) => {
+  const span = size + MARGIN * 2;
+  return ((((value + MARGIN) % span) + span) % span) - MARGIN;
+};
+
+const ParticleField = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [reducedMotion, setReducedMotion] = useState(false);
 
   useEffect(() => {
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setReducedMotion(mq.matches);
-    const handleChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
-    mq.addEventListener("change", handleChange);
-    return () => mq.removeEventListener("change", handleChange);
-  }, []);
-  const particlesRef = useRef<Particle[]>([]);
-  const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
-  const mousePos = useRef({ x: 0, y: 0 });
-  const isMouseInCanvas = useRef(false);
-  const isClicked = useRef(false);
-  const animationRef = useRef<number>(0);
-  const lastTimeRef = useRef<number>(0);
-  const hueRef = useRef(140); // Starting hue - emerald green
-
-  // Initialize particles and set up canvas
-  useEffect(() => {
-    if (!canvasRef.current) return;
-
-    // Set canvas dimensions to match parent container
-    const updateCanvasDimensions = () => {
-      if (!canvasRef.current) return;
-
-      const canvas = canvasRef.current;
-      const parent = canvas.parentElement;
-
-      if (parent) {
-        const width = parent.clientWidth;
-        const height = parent.clientHeight;
-
-        canvas.width = width;
-        canvas.height = height;
-
-        setDimensions({ width, height });
-
-        // Initialize particles when dimensions change
-        initializeParticles(width, height);
-      }
-    };
-
-    // Create initial particles
-    const initializeParticles = (width: number, height: number) => {
-      const newParticles: Particle[] = [];
-      for (let i = 0; i < count; i++) {
-        const baseSize = Math.random() * 2 + 1;
-        newParticles.push({
-          x: Math.random() * width,
-          y: Math.random() * height,
-          size: baseSize,
-          baseSize: baseSize,
-          speedX: (Math.random() - 0.5) * 0.8,
-          speedY: (Math.random() - 0.5) * 0.8,
-          color: `hsla(${hueRef.current}, 70%, 50%, ${Math.random() * 0.5 + 0.3})`,
-          opacity: Math.random() * 0.5 + 0.3,
-          hue: hueRef.current + Math.random() * 20 - 10,
-        });
-      }
-      particlesRef.current = newParticles;
-    };
-
-    // Initial setup
-    updateCanvasDimensions();
-
-    // Handle window resize
-    window.addEventListener("resize", updateCanvasDimensions);
-    return () => window.removeEventListener("resize", updateCanvasDimensions);
-  }, [count]);
-
-  // Handle mouse and touch interactions
-  useEffect(() => {
-    if (!mouseEffect || !canvasRef.current) return;
-
-    const handleMouseMove = (e: MouseEvent) => {
-      if (!canvasRef.current) return;
-      const rect = canvasRef.current.getBoundingClientRect();
-      mousePos.current = {
-        x: e.clientX - rect.left,
-        y: e.clientY - rect.top,
-      };
-      isMouseInCanvas.current = true;
-    };
-
-    const handleTouchMove = (e: TouchEvent) => {
-      if (!canvasRef.current || e.touches.length === 0) return;
-      const rect = canvasRef.current.getBoundingClientRect();
-      mousePos.current = {
-        x: e.touches[0].clientX - rect.left,
-        y: e.touches[0].clientY - rect.top,
-      };
-      isMouseInCanvas.current = true;
-      e.preventDefault();
-    };
-
-    const handleMouseLeave = () => {
-      isMouseInCanvas.current = false;
-    };
-
-    const handleMouseDown = () => {
-      isClicked.current = true;
-      // Shift hue slightly on click for visual feedback
-      hueRef.current = (hueRef.current + 5) % 360;
-    };
-
-    const handleMouseUp = () => {
-      isClicked.current = false;
-    };
-
-    // Add event listeners
-    window.addEventListener("mousemove", handleMouseMove);
-    window.addEventListener("touchmove", handleTouchMove, { passive: false });
-    window.addEventListener("mousedown", handleMouseDown);
-    window.addEventListener("touchstart", handleMouseDown);
-    window.addEventListener("mouseup", handleMouseUp);
-    window.addEventListener("touchend", handleMouseUp);
-    window.addEventListener("mouseleave", handleMouseLeave);
-
-    return () => {
-      window.removeEventListener("mousemove", handleMouseMove);
-      window.removeEventListener("touchmove", handleTouchMove);
-      window.removeEventListener("mousedown", handleMouseDown);
-      window.removeEventListener("touchstart", handleMouseDown);
-      window.removeEventListener("mouseup", handleMouseUp);
-      window.removeEventListener("touchend", handleMouseUp);
-      window.removeEventListener("mouseleave", handleMouseLeave);
-    };
-  }, [mouseEffect]);
-
-  // Animation loop with time-based updates
-  useEffect(() => {
-    if (!canvasRef.current || dimensions.width === 0 || dimensions.height === 0)
-      return;
-
     const canvas = canvasRef.current;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
+    const ctx = canvas?.getContext("2d");
+    if (!canvas || !ctx) return;
 
-    const animate = (timestamp: number) => {
-      // Calculate delta time for smooth animation regardless of frame rate
-      if (!lastTimeRef.current) lastTimeRef.current = timestamp;
-      const deltaTime = (timestamp - lastTimeRef.current) / 16; // Normalize to ~60fps
-      lastTimeRef.current = timestamp;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let width = 0;
+    let height = 0;
+    let frame = 0;
+    let last = 0;
+    type Point = {
+      x: number;
+      y: number;
+      vx: number;
+      vy: number;
+      depth: number; // 0 far, 1 near: sets size, brightness and parallax
+      sx: number; // where it's drawn, after parallax
+      sy: number;
+      on: number; // 0 until the opening ripple reaches it, then 1
+      lit: number; // flash from a ripple or signal, fades to 0
+    };
+    let points: Point[] = [];
+    let waves: { x: number; y: number; r: number; force: number }[] = [];
+    let signals: { from: Point; to: Point; t: number; hops: number }[] = [];
+    let opened = still;
+    // `x`/`y` chase the real cursor, which is what makes the movement feel soft
+    const pointer = { tx: 0, ty: 0, x: 0, y: 0, power: 0, active: false };
 
-      ctx.clearRect(0, 0, dimensions.width, dimensions.height);
+    const neighbour = (p: Point, except?: Point) => {
+      const near = points.filter(
+        (q) =>
+          q !== p &&
+          q !== except &&
+          q.on &&
+          Math.hypot(q.x - p.x, q.y - p.y) < LINK * 0.9
+      );
+      return near[Math.floor(Math.random() * near.length)];
+    };
 
-      const particles = particlesRef.current;
+    const draw = (time: number) => {
+      const dt = Math.min((time - last) / 16.67, 3) || 1;
+      last = time;
+      const follow = 1 - Math.pow(0.92, dt);
+      pointer.x += (pointer.tx - pointer.x) * follow;
+      pointer.y += (pointer.ty - pointer.y) * follow;
+      pointer.power += ((pointer.active ? 1 : 0) - pointer.power) * follow;
 
-      // Update and draw each particle
-      for (let i = 0; i < particles.length; i++) {
-        const p = particles[i];
+      ctx.clearRect(0, 0, width, height);
 
-        // Apply mouse influence if mouse is in canvas
-        if (isMouseInCanvas.current && mouseEffect) {
-          const dx = mousePos.current.x - p.x;
-          const dy = mousePos.current.y - p.y;
-          const distance = Math.sqrt(dx * dx + dy * dy);
-          const maxDistance = isClicked.current ? 150 : 100;
+      // The network switches on from the middle, once any page transition lifts
+      if (!opened && !canvas.closest("[data-hold]")) {
+        opened = true;
+        waves.push({ x: width / 2, y: height / 2, r: 0, force: 0.35 });
+      }
+      for (const wave of waves) wave.r += WAVE_SPEED * 16.67 * dt;
+      waves = waves.filter(
+        (wave) => wave.r < Math.hypot(width, height) + MARGIN
+      );
 
-          if (distance < maxDistance) {
-            const angle = Math.atan2(dy, dx);
-            const force = isClicked.current
-              ? (maxDistance - distance) / 500
-              : (maxDistance - distance) / 1000;
+      if (pointer.power > 0.01) {
+        const glow = ctx.createRadialGradient(
+          pointer.x,
+          pointer.y,
+          0,
+          pointer.x,
+          pointer.y,
+          320
+        );
+        glow.addColorStop(0, `rgba(16, 185, 129, ${0.13 * pointer.power})`);
+        glow.addColorStop(1, "rgba(16, 185, 129, 0)");
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, width, height);
+      }
 
-            p.speedX += Math.cos(angle) * force * deltaTime;
-            p.speedY += Math.sin(angle) * force * deltaTime;
+      for (const p of points) {
+        // A slow current. It's the curl of a wave pattern, so it swirls but never
+        // converges: any field with sinks would gather the points into knots.
+        const a = p.x * 0.004 + time * 0.00009;
+        const b = p.y * 0.005 - time * 0.00007;
+        p.vx += -Math.sin(a) * Math.sin(b) * 0.009 * dt;
+        p.vy += -Math.cos(a) * Math.cos(b) * 0.009 * dt;
 
-            // Increase size when near mouse
-            p.size = p.baseSize + (maxDistance - distance) / 20;
-
-            // Adjust color based on mouse interaction
-            if (isClicked.current) {
-              p.hue = hueRef.current + (maxDistance - distance) / 5;
-              p.opacity = Math.min(0.8, p.opacity + 0.01);
-            }
-          } else {
-            // Return to base size
-            p.size = p.baseSize + (p.size - p.baseSize) * 0.9;
-            p.opacity = Math.max(0.3, p.opacity * 0.99);
-          }
-        } else {
-          // Return to base size when mouse is not in canvas
-          p.size = p.baseSize + (p.size - p.baseSize) * 0.9;
-          p.opacity = Math.max(0.3, p.opacity * 0.99);
+        const dx = p.sx - pointer.x;
+        const dy = p.sy - pointer.y;
+        const distance = Math.hypot(dx, dy) || 1;
+        if (distance < REACH) {
+          const push = (1 - distance / REACH) ** 2 * 0.12 * pointer.power * dt;
+          p.vx += (dx / distance) * push;
+          p.vy += (dy / distance) * push;
         }
 
-        // Update position with delta time for smooth movement
-        p.x += p.speedX * deltaTime;
-        p.y += p.speedY * deltaTime;
-
-        // Apply friction
-        p.speedX *= 0.98;
-        p.speedY *= 0.98;
-
-        // Add slight random movement for more organic feel
-        p.speedX += (Math.random() - 0.5) * 0.03;
-        p.speedY += (Math.random() - 0.5) * 0.03;
-
-        // Bounce off edges
-        if (p.x < 0) {
-          p.x = 0;
-          p.speedX = Math.abs(p.speedX) * 0.8;
-        } else if (p.x > dimensions.width) {
-          p.x = dimensions.width;
-          p.speedX = -Math.abs(p.speedX) * 0.8;
+        p.lit *= Math.pow(0.965, dt);
+        for (const wave of waves) {
+          const wx = p.sx - wave.x;
+          const wy = p.sy - wave.y;
+          const away = Math.hypot(wx, wy) || 1;
+          const behind = wave.r - away;
+          if (behind < 0 || behind > WAVE_EDGE) continue;
+          const strength = 1 - Math.min(away / 900, 0.8); // weaker further out
+          p.on = 1;
+          p.lit = Math.max(p.lit, strength);
+          p.vx += (wx / away) * wave.force * strength * dt;
+          p.vy += (wy / away) * wave.force * strength * dt;
         }
 
-        if (p.y < 0) {
-          p.y = 0;
-          p.speedY = Math.abs(p.speedY) * 0.8;
-        } else if (p.y > dimensions.height) {
-          p.y = dimensions.height;
-          p.speedY = -Math.abs(p.speedY) * 0.8;
-        }
+        const drag = Math.pow(0.975, dt);
+        p.vx *= drag;
+        p.vy *= drag;
+        p.x = wrap(p.x + p.vx * dt, width);
+        p.y = wrap(p.y + p.vy * dt, height);
 
-        // Update color based on current properties
-        p.color = `hsla(${p.hue}, 70%, 50%, ${p.opacity})`;
+        const shift = -0.05 * p.depth * pointer.power;
+        p.sx = p.x + (pointer.x - width / 2) * shift;
+        p.sy = p.y + (pointer.y - height / 2) * shift;
+      }
 
-        // Draw particle with glow effect
-        ctx.shadowBlur = 15;
-        ctx.shadowColor = p.color;
+      ctx.lineWidth = 0.8;
+      const line = (
+        x1: number,
+        y1: number,
+        x2: number,
+        y2: number,
+        alpha: number
+      ) => {
+        ctx.strokeStyle = `rgba(52, 211, 153, ${alpha})`;
         ctx.beginPath();
-        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-        ctx.fillStyle = p.color;
-        ctx.fill();
-        ctx.shadowBlur = 0;
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+      };
 
-        // Draw connections between nearby particles
-        for (let j = i + 1; j < particles.length; j++) {
-          const p2 = particles[j];
-          const dx = p.x - p2.x;
-          const dy = p.y - p2.y;
-          const distance = Math.sqrt(dx * dx + dy * dy);
+      for (let i = 0; i < points.length; i++) {
+        const p = points[i];
+        for (let j = i + 1; j < points.length; j++) {
+          const q = points[j];
+          const dx = p.x - q.x;
+          const dy = p.y - q.y;
+          const squared = dx * dx + dy * dy;
+          if (squared > LINK * LINK) continue;
+          const distance = Math.sqrt(squared) || 1;
 
-          if (distance < 100) {
-            // Calculate opacity based on distance
-            const opacity =
-              0.15 * (1 - distance / 100) * p.opacity * p2.opacity;
-
-            // Create gradient for line
-            const gradient = ctx.createLinearGradient(p.x, p.y, p2.x, p2.y);
-            gradient.addColorStop(0, `hsla(${p.hue}, 70%, 50%, ${opacity})`);
-            gradient.addColorStop(1, `hsla(${p2.hue}, 70%, 50%, ${opacity})`);
-
-            ctx.beginPath();
-            ctx.strokeStyle = gradient;
-            ctx.lineWidth = 0.5;
-            ctx.moveTo(p.x, p.y);
-            ctx.lineTo(p2.x, p2.y);
-            ctx.stroke();
+          if (distance < SPACING) {
+            const push = (1 - distance / SPACING) * 0.02 * dt;
+            p.vx += (dx / distance) * push;
+            p.vy += (dy / distance) * push;
+            q.vx -= (dx / distance) * push;
+            q.vy -= (dy / distance) * push;
           }
+
+          line(
+            p.sx,
+            p.sy,
+            q.sx,
+            q.sy,
+            (0.4 + 0.6 * Math.max(p.lit, q.lit)) *
+              (1 - distance / LINK) *
+              Math.min(p.on, q.on)
+          );
         }
+
+        // Nearby points reach for the cursor
+        const reach = Math.hypot(p.sx - pointer.x, p.sy - pointer.y);
+        if (reach < REACH)
+          line(
+            p.sx,
+            p.sy,
+            pointer.x,
+            pointer.y,
+            0.45 * (1 - reach / REACH) * pointer.power * p.on
+          );
       }
 
-      // Slowly shift the base hue over time for subtle color changes
-      hueRef.current = (hueRef.current + 0.05) % 360;
+      // Signals hop from point to point along the lines, lighting each they reach
+      if (opened && signals.length < SIGNALS && Math.random() < 0.03 * dt) {
+        const from = points[Math.floor(Math.random() * points.length)];
+        const to = from.on && neighbour(from);
+        if (to) signals.push({ from, to, t: 0, hops: 6 });
+      }
+      signals = signals.filter((s) => {
+        const length = Math.hypot(s.to.x - s.from.x, s.to.y - s.from.y);
+        if (length > LINK) return false; // the line broke, or a point wrapped
+        s.t += (2.2 * dt) / Math.max(length, 30);
+        const head = Math.min(s.t, 1);
+        const tail = Math.max(s.t - 0.4, 0);
+        const at = (t: number): [number, number] => [
+          s.from.sx + (s.to.sx - s.from.sx) * t,
+          s.from.sy + (s.to.sy - s.from.sy) * t,
+        ];
+        const trail = ctx.createLinearGradient(...at(tail), ...at(head));
+        trail.addColorStop(0, "rgba(167, 243, 208, 0)");
+        trail.addColorStop(1, "rgba(167, 243, 208, 0.95)");
+        ctx.strokeStyle = trail;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(...at(tail));
+        ctx.lineTo(...at(head));
+        ctx.stroke();
+        if (s.t < 1) return true;
 
-      animationRef.current = requestAnimationFrame(animate);
+        s.to.lit = Math.max(s.to.lit, 0.8);
+        const next = s.hops > 0 && neighbour(s.to, s.from);
+        if (!next) return false;
+        Object.assign(s, { from: s.to, to: next, t: 0, hops: s.hops - 1 });
+        return true;
+      });
+
+      for (const p of points) {
+        if (p.lit > 0.05) {
+          ctx.fillStyle = `rgba(52, 211, 153, ${0.18 * p.lit})`;
+          ctx.beginPath();
+          ctx.arc(p.sx, p.sy, 4 + p.lit * 7, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = `rgba(52, 211, 153, ${(0.35 + p.depth * 0.6) * p.on})`;
+        ctx.beginPath();
+        ctx.arc(p.sx, p.sy, 0.7 + p.depth * 1.6 + p.lit, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      if (!still) frame = requestAnimationFrame(draw);
     };
 
-    animationRef.current = requestAnimationFrame(animate);
+    const resize = () => {
+      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      const oldWidth = width;
+      const oldHeight = height;
+      width = canvas.clientWidth;
+      height = canvas.clientHeight;
+      canvas.width = width * ratio;
+      canvas.height = height * ratio;
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
 
-    const handleVisibilityChange = () => {
-      if (document.hidden) {
-        cancelAnimationFrame(animationRef.current);
+      if (points.length) {
+        for (const p of points) {
+          p.x *= width / oldWidth;
+          p.y *= height / oldHeight;
+        }
       } else {
-        lastTimeRef.current = 0;
-        animationRef.current = requestAnimationFrame(animate);
+        // One point per cell of a loose grid: random, but evenly spread
+        const cell = Math.max(125, Math.sqrt((width * height) / 90));
+        for (let y = -MARGIN; y < height + MARGIN; y += cell)
+          for (let x = -MARGIN; x < width + MARGIN; x += cell) {
+            const px = x + Math.random() * cell;
+            const py = y + Math.random() * cell;
+            points.push({
+              x: px,
+              y: py,
+              sx: px,
+              sy: py,
+              vx: 0,
+              vy: 0,
+              depth: Math.random(),
+              on: still ? 1 : 0,
+              lit: 0,
+            });
+          }
       }
+      if (still) draw(0);
     };
-    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    const onMove = (e: PointerEvent) => {
+      const box = canvas.getBoundingClientRect();
+      pointer.tx = e.clientX - box.left;
+      pointer.ty = e.clientY - box.top;
+      if (!pointer.active && pointer.power < 0.05) {
+        pointer.x = pointer.tx;
+        pointer.y = pointer.ty;
+      }
+      pointer.active = true;
+    };
+    const onLeave = () => {
+      pointer.active = false;
+    };
+    const onUp = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") onLeave();
+    };
+
+    // Click or tap empty space to send a ripple through the network
+    const area = canvas.parentElement;
+    const onDown = (e: PointerEvent) => {
+      if ((e.target as Element).closest("a, button")) return;
+      const box = canvas.getBoundingClientRect();
+      waves.push({
+        x: e.clientX - box.left,
+        y: e.clientY - box.top,
+        r: 0,
+        force: 0.55,
+      });
+      if (waves.length > 5) waves.shift();
+    };
+
+    const observer = new ResizeObserver(resize);
+    observer.observe(canvas);
+    resize();
+    if (!still) {
+      frame = requestAnimationFrame(draw);
+      area?.addEventListener("pointerdown", onDown);
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", onUp);
+      window.addEventListener("pointercancel", onUp);
+      document.documentElement.addEventListener("pointerleave", onLeave);
+    }
 
     return () => {
-      cancelAnimationFrame(animationRef.current);
-      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      area?.removeEventListener("pointerdown", onDown);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+      document.documentElement.removeEventListener("pointerleave", onLeave);
     };
-  }, [dimensions, mouseEffect]);
-
-  if (reducedMotion) return null;
+  }, []);
 
   return (
-    <canvas
-      ref={canvasRef}
-      className="absolute inset-0 z-0 w-full h-full cursor-none"
-    />
+    <>
+      <div aria-hidden="true" className="aurora" />
+      <canvas
+        ref={canvasRef}
+        aria-hidden="true"
+        className="absolute inset-0 w-full h-full"
+      />
+    </>
   );
 };
 

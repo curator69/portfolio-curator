@@ -1,152 +1,125 @@
-/* Main styles */
 .wrapper {
-  position: absolute;
+  position: fixed;
+  inset: 0;
   z-index: 10;
-  width: 100vw;
-  height: 100dvh;
-  padding-top: 6rem;
-  padding-right: 2rem;
   display: flex;
   flex-direction: column;
-  gap: 3rem;
-  padding-bottom: 2rem;
+  align-items: flex-end;
+  gap: 0.25rem;
+  padding: 7rem 2rem;
+  background: radial-gradient(
+      90vmax 70vmax at 100% var(--corner),
+      #0b513b,
+      transparent
+    ),
+    #031c15;
 
-  /* Sleek dark glass background with subtle gradient */
-  background: linear-gradient(
-    125deg,
-    rgba(15, 23, 42, 0.85) 0%,
-    rgba(30, 41, 59, 0.9) 100%
-  );
-  backdrop-filter: blur(10px);
-
-  /* Subtle grid pattern */
+  /* A field of dots: always faintly there, and bright near the cursor */
+  &::before,
   &::after {
     content: "";
     position: absolute;
     inset: 0;
-    background-image: linear-gradient(
-        rgba(255, 255, 255, 0.03) 1px,
-        transparent 1px
-      ),
-      linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
-    background-size: 20px 20px;
+    z-index: -1;
     pointer-events: none;
-    opacity: 0.4;
+    background: radial-gradient(circle, #34d399 1.2px, transparent 1.6px) 0 0 /
+      22px 22px;
   }
 
-  .navigationLinksWrapper,
-  .socialLinksWrapper {
-    display: flex;
-    flex-direction: column;
-    gap: 1.25rem;
-    align-items: flex-end;
-    margin-bottom: 4rem;
+  &::before {
+    opacity: 0.13;
   }
 
-  .navLink {
-    font-size: 1.25rem;
-    font-weight: 400;
-    color: rgba(255, 255, 255, 0.7);
-    padding: 0.5rem;
-    position: relative;
-    transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-    letter-spacing: 0.05em;
-
-    &:hover {
-      color: #fff;
-      letter-spacing: 0.1em;
-    }
-
-    /* Animated line that extends from right to left */
-    &::after {
-      content: "";
-      position: absolute;
-      bottom: 0;
-      right: 0;
-      width: 0;
-      height: 1px;
-      background: #10b981;
-      transition: width 0.3s ease;
-    }
-
-    &:hover::after {
-      width: 100%;
-    }
-  }
-
-  /* Active link styles */
-  .activeLink {
-    color: #10b981;
-    font-weight: 500;
-
-    &::before {
-      content: "•";
-      position: absolute;
-      right: -1rem;
-      color: #10b981;
-      opacity: 0.8;
-    }
-
-    &::after {
-      width: 100%;
-      opacity: 0.5;
-    }
+  /* Two masks: the light under the cursor, and the ring that opens the menu */
+  &::after {
+    --mask: radial-gradient(
+        circle 190px at var(--mx) var(--my),
+        rgba(0, 0, 0, 0.85),
+        transparent
+      ),
+      radial-gradient(
+        circle at calc(100% - 48px) var(--button),
+        transparent calc(var(--wave) - 220px),
+        #000 var(--wave),
+        transparent calc(var(--wave) + 30px)
+      );
+    -webkit-mask-image: var(--mask);
+    mask-image: var(--mask);
+    opacity: 0;
+    transition:
+      opacity 0.6s ease,
+      --mx 0.5s var(--ease),
+      --my 0.5s var(--ease);
   }
 }
 
-/* Animated gradient border */
-@keyframes borderGradient {
-  0%,
-  100% {
-    background-position: 0% 0%;
+.open::after {
+  opacity: 1;
+  animation: wave 1.6s cubic-bezier(0.3, 0.5, 0.5, 1) backwards;
+}
+
+.top {
+  --corner: 0%;
+  --button: 48px;
+  justify-content: flex-start;
+}
+
+.bottom {
+  --corner: 100%;
+  --button: calc(100% - 48px);
+  justify-content: flex-end;
+}
+
+@keyframes wave {
+  from {
+    --wave: 0px;
   }
-  50% {
-    background-position: 0% 100%;
+  to {
+    --wave: 2400px;
   }
 }
 
-/* Floating particles for visual interest */
-.particles {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  z-index: -1;
+.link {
+  padding: 0.4rem 0;
+  font-size: clamp(1.25rem, 5vw, 1.75rem);
+  letter-spacing: -0.02em;
+  color: rgba(255, 255, 255, 0.72);
+  opacity: 0;
+  transform: translateX(60px);
+  transition:
+    transform 0.4s var(--ease),
+    opacity 0.3s ease,
+    color 0.3s ease;
 
-  .particle {
-    position: absolute;
-    width: 3px;
-    height: 3px;
-    background: rgba(16, 185, 129, 0.3);
-    border-radius: 50%;
-    animation: float 15s infinite linear;
+  &:hover,
+  &:focus-visible {
+    color: #fff;
+  }
 
-    @for $i from 1 through 20 {
-      &:nth-child(#{$i}) {
-        top: random(100) * 1%;
-        left: random(100) * 1%;
-        opacity: random(10) * 0.1;
-        animation-duration: (random(20) + 10) * 1s;
-        animation-delay: random(10) * -1s;
-        transform: scale(random(3) * 0.4 + 0.2);
-      }
-    }
+  &:focus-visible {
+    outline: 2px solid #34d399;
+    outline-offset: 6px;
+    border-radius: 2px;
   }
 }
 
-@keyframes float {
-  0% {
-    transform: translate(0, 0);
-  }
-  25% {
-    transform: translate(10px, 10px);
-  }
-  50% {
-    transform: translate(15px, -5px);
-  }
-  75% {
-    transform: translate(-5px, 10px);
-  }
-  100% {
-    transform: translate(0, 0);
-  }
+.active {
+  color: #34d399;
+}
+
+/* Links follow the page in, one after another */
+.open .link {
+  opacity: 1;
+  transform: none;
+  transition:
+    transform 0.9s var(--ease) calc(0.08s + var(--i) * 0.06s),
+    opacity 0.6s ease calc(0.08s + var(--i) * 0.06s),
+    color 0.3s ease;
+}
+
+.open .link:hover {
+  transform: translateX(-10px);
+  transition:
+    transform 0.4s var(--ease),
+    color 0.3s ease;
 }

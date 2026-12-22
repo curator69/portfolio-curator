@@ -1,202 +1,151 @@
 "use client";
 
 import { useState } from "react";
+import AnimatedButton from "@/components/home/AnimatedButton";
+
+const ease = "duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]";
+
+const fieldClass =
+  "peer block w-full resize-none rounded-none border-b border-white/25 bg-transparent pt-7 pb-3 text-base text-white outline-none [color-scheme:dark]";
+
+// The label rests inside the field and floats up once it's focused or filled
+const labelClass = `pointer-events-none absolute left-0 top-7 origin-left -translate-y-7 scale-[0.85] text-gray-400 transition-[transform,color] ${ease} peer-placeholder-shown:translate-y-0 peer-placeholder-shown:scale-100 peer-focus:-translate-y-7 peer-focus:scale-[0.85] peer-focus:text-emerald-400`;
+
+const lineClass = `absolute bottom-0 left-0 h-0.5 w-full origin-left scale-x-0 bg-emerald-400 transition-transform ${ease} peer-focus:scale-x-100`;
+
+type Status = "idle" | "sending" | "sent";
 
 export default function ContactForm() {
-  const [formState, setFormState] = useState({
-    name: "",
-    email: "",
-    message: "",
-  });
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isSubmitted, setIsSubmitted] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [status, setStatus] = useState<Status>("idle");
+  const [error, setError] = useState("");
 
-  const handleChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
-  ) => {
-    setFormState({ ...formState, [e.target.name]: e.target.value });
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setIsSubmitting(true);
-    setError(null);
+    const fields = Object.fromEntries(new FormData(e.currentTarget));
+    setStatus("sending");
+    setError("");
 
     try {
       const response = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formState),
+        body: JSON.stringify(fields),
       });
-
-      const data = await response.json();
-
       if (!response.ok) {
-        throw new Error(data.error || "Failed to send message");
+        const data = await response.json().catch(() => null);
+        setError(data?.error ?? "Your message didn't send. Please try again.");
+        setStatus("idle");
+        return;
       }
-
-      setIsSubmitting(false);
-      setIsSubmitted(true);
-      setFormState({ name: "", email: "", message: "" });
-
-      setTimeout(() => setIsSubmitted(false), 5000);
-    } catch (err) {
-      setIsSubmitting(false);
-      setError(err instanceof Error ? err.message : "Failed to send message. Please try again.");
+      setStatus("sent");
+    } catch {
+      setError("Couldn't connect. Check your internet and try again.");
+      setStatus("idle");
     }
   };
 
-  if (isSubmitted) {
+  if (status === "sent") {
     return (
-      <div className="h-full flex flex-col items-center justify-center py-8 md:py-16">
-        <div className="bg-emerald-500/30 p-4 md:p-6 rounded-full">
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            className="h-8 w-8 md:h-12 md:w-12 text-white"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            aria-hidden="true"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M5 13l4 4L19 7"
-            />
-          </svg>
-        </div>
-        <h3 className="text-2xl md:text-3xl font-bold mt-6 md:mt-8 mb-2">
-          Message Sent!
-        </h3>
-        <p className="text-sm md:text-base text-gray-400 text-center max-w-sm">
-          Thanks for reaching out. I&apos;ll get back to you as soon as possible.
+      <div role="status" className="rise self-center">
+        <svg
+          viewBox="0 0 48 48"
+          aria-hidden="true"
+          className="w-14 h-14 fill-none stroke-emerald-400 stroke-2"
+        >
+          <circle cx="24" cy="24" r="22" pathLength={1} className="draw" />
+          <path
+            d="m15 25 6 6 12-13"
+            pathLength={1}
+            className="draw"
+            style={{ animationDelay: "0.45s" }}
+          />
+        </svg>
+        <h2 className="mt-6 text-2xl md:text-3xl font-bold">Message sent</h2>
+        <p className="mt-3 text-gray-300">
+          Thanks for reaching out. I&apos;ll reply by email.
         </p>
+        <button
+          type="button"
+          onClick={() => setStatus("idle")}
+          className="mt-8 underline decoration-white/30 underline-offset-8 transition-colors duration-500 hover:text-emerald-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-400"
+        >
+          Send another message
+        </button>
       </div>
     );
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6 md:space-y-8" noValidate>
-      <h2 className="text-2xl sm:text-2xl md:text-3xl font-bold mb-6 md:mb-8 inline-block relative">
-        Let&apos;s Talk
-        <span className="absolute -bottom-2 left-0 w-full h-0.5 bg-emerald-400"></span>
-      </h2>
-
-      <div className="space-y-4 md:space-y-6">
-        <div>
-          <label
-            htmlFor="contact-name"
-            className="block text-sm md:text-base text-gray-400 mb-1 md:mb-2"
-          >
-            Your Name
-          </label>
-          <input
-            id="contact-name"
-            type="text"
-            name="name"
-            value={formState.name}
-            onChange={handleChange}
-            required
-            className="w-full bg-gray-900 border border-gray-800 rounded-lg py-2 md:py-3 px-3 md:px-4 focus:outline-none focus:border-emerald-400 transition-colors text-sm md:text-base"
-          />
-        </div>
-
-        <div>
-          <label
-            htmlFor="contact-email"
-            className="block text-sm md:text-base text-gray-400 mb-1 md:mb-2"
-          >
-            Your Email
-          </label>
-          <input
-            id="contact-email"
-            type="email"
-            name="email"
-            value={formState.email}
-            onChange={handleChange}
-            required
-            className="w-full bg-gray-900 border border-gray-800 rounded-lg py-2 md:py-3 px-3 md:px-4 focus:outline-none focus:border-emerald-400 transition-colors text-sm md:text-base"
-          />
-        </div>
-
-        <div>
-          <label
-            htmlFor="contact-message"
-            className="block text-sm md:text-base text-gray-400 mb-1 md:mb-2"
-          >
-            Your Message
-          </label>
-          <textarea
-            id="contact-message"
-            name="message"
-            value={formState.message}
-            onChange={handleChange}
-            required
-            rows={5}
-            className="w-full bg-gray-900 border border-gray-800 rounded-lg py-2 md:py-3 px-3 md:px-4 focus:outline-none focus:border-emerald-400 transition-colors resize-none text-sm md:text-base"
-          ></textarea>
-        </div>
+    <form onSubmit={handleSubmit} className="space-y-8">
+      <div className="relative">
+        <input
+          id="contact-name"
+          name="name"
+          autoComplete="name"
+          placeholder=" "
+          maxLength={100}
+          required
+          className={fieldClass}
+        />
+        <label htmlFor="contact-name" className={labelClass}>
+          Your name
+        </label>
+        <span className={lineClass} />
       </div>
 
+      <div className="relative">
+        <input
+          id="contact-email"
+          type="email"
+          name="email"
+          autoComplete="email"
+          placeholder=" "
+          maxLength={254}
+          required
+          className={fieldClass}
+        />
+        <label htmlFor="contact-email" className={labelClass}>
+          Your email
+        </label>
+        <span className={lineClass} />
+      </div>
+
+      <div className="relative">
+        <textarea
+          id="contact-message"
+          name="message"
+          placeholder=" "
+          rows={5}
+          maxLength={5000}
+          required
+          className={fieldClass}
+        />
+        <label htmlFor="contact-message" className={labelClass}>
+          Your message
+        </label>
+        <span className={lineClass} />
+      </div>
+
+      {/* Bot trap: see app/api/contact/route.ts */}
+      <input
+        name="website"
+        tabIndex={-1}
+        autoComplete="off"
+        aria-hidden="true"
+        className="hidden"
+      />
+
       {error && (
-        <p role="alert" className="text-red-400 text-sm">
+        <p role="alert" className="text-sm text-red-400">
           {error}
         </p>
       )}
 
-      <button
-        type="submit"
-        disabled={isSubmitting}
-        className="bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 disabled:cursor-not-allowed text-white px-4 sm:px-5 md:px-6 py-2 sm:py-2.5 md:py-3 rounded-lg transition-colors duration-200 flex items-center text-sm md:text-base"
-      >
-        {isSubmitting ? (
-          <>
-            <svg
-              className="animate-spin -ml-1 mr-2 h-4 w-4 text-white"
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-            >
-              <circle
-                className="opacity-25"
-                cx="12"
-                cy="12"
-                r="10"
-                stroke="currentColor"
-                strokeWidth="4"
-              ></circle>
-              <path
-                className="opacity-75"
-                fill="currentColor"
-                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-              ></path>
-            </svg>
-            Sending...
-          </>
-        ) : (
-          <>
-            Send Message
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              className="h-4 w-4 md:h-5 md:w-5 ml-2"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              aria-hidden="true"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M14 5l7 7m0 0l-7 7m7-7H3"
-              />
-            </svg>
-          </>
-        )}
-      </button>
+      <AnimatedButton
+        primary
+        disabled={status === "sending"}
+        text={status === "sending" ? "Sending…" : "Send message"}
+      />
     </form>
   );
 }

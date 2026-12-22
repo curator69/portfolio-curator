@@ -7,7 +7,7 @@ import { pageMetadata } from "@/metadata";
 export const metadata = pageMetadata({
   title: "Contact",
   description:
-    "Get in touch with Rushikesh. Available for freelance work and open to new opportunities.",
+    "Get in touch with Rushikesh. Available for full-time roles and freelance projects.",
   path: "/contact",
 });
 
@@ -19,11 +19,11 @@ export default function Page() {
       <div className="max-w-5xl mx-auto pb-24 grid lg:grid-cols-2 gap-16 lg:gap-24">
         <div>
           <h2 className="text-2xl md:text-3xl font-bold">
-            Have a project in mind?
+            Have a role or project in mind?
           </h2>
           <p className="mt-5 md:mt-7 max-w-[48ch] text-sm md:text-base text-gray-300 leading-relaxed">
-            I&apos;m available for freelance work and open to new opportunities.
-            Send me a message, or just say hello.
+            I&apos;m available for full-time roles and freelance projects. Send
+            me a message, or just say hello.
           </p>
 
           <div className="mt-10 md:mt-14">

@@ -24,6 +24,12 @@ const Home = () => (
       >
         A Software Engineer from Mumbai, India.
       </p>
+      <p
+        className="rise mt-2 md:mt-3 text-sm md:text-base text-emerald-400"
+        style={{ animationDelay: "0.52s" }}
+      >
+        Open to full-time and freelance work.
+      </p>
 
       <div
         className="rise mt-8 md:mt-10 flex gap-3 sm:gap-4"

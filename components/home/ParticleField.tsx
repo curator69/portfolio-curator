@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { ComponentType, useCallback, useEffect, useRef, useState } from "react";
+import { useSlider } from "@/store/useSlider";
+import { PLAY, play } from "./play";
 
 const LINK = 130; // px between points that get joined
 const REACH = 190; // px around the cursor that responds
@@ -18,6 +20,29 @@ const SHAPE = [
   ...[0, 1, 2, 3, 2, 1, 0].map((x, i) => [x + 6, i - 3]),
 ];
 
+// What the hidden game (SignalGame) uses of the network while it's played
+export type Layer = {
+  // Runs every frame; returns where the network should reach to
+  step: (
+    dt: number,
+    width: number,
+    height: number
+  ) => { x: number; y: number } | null;
+  draw: (
+    ctx: CanvasRenderingContext2D,
+    dots: { sx: number; sy: number }[]
+  ) => void;
+};
+export type Field = {
+  width: () => number;
+  height: () => number;
+  pointer: () => { x: number; y: number };
+  ripple: (x: number, y: number, force: number) => void;
+  setLayer: (layer: Layer | null) => void;
+};
+
+let greeted = false;
+
 const wrap = (value: number, size: number) => {
   const span = size + MARGIN * 2;
   return ((((value + MARGIN) % span) + span) % span) - MARGIN;
@@ -25,6 +50,11 @@ const wrap = (value: number, size: number) => {
 
 const ParticleField = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [game, setGame] = useState<{
+    Game: ComponentType<{ field: Field; onExit: () => void }>;
+    field: Field;
+  } | null>(null);
+  const exit = useCallback(() => setGame(null), []);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -54,8 +84,41 @@ const ParticleField = () => {
     let opened = still;
     let shaped: Point[] = []; // points holding the </> while a button is hovered
     let gather = 0;
+    let odd: Point | null = null; // the red dot that starts the game
+    let oddShown = 0;
     // `x`/`y` chase the real cursor, which is what makes the movement feel soft
     const pointer = { tx: 0, ty: 0, x: 0, y: 0, power: 0, active: false };
+
+    let layer: Layer | null = null;
+    const field: Field = {
+      width: () => width,
+      height: () => height,
+      pointer: () =>
+        pointer.power > 0.1
+          ? { x: pointer.x, y: pointer.y }
+          : { x: width / 2, y: height / 2 },
+      ripple: (x, y, force) => {
+        waves.push({ x, y, r: 0, force });
+        if (waves.length > 5) waves.shift();
+      },
+      setLayer: (to) => {
+        layer = to;
+      },
+    };
+
+    // Whether a dot is in clear view: not at the edges or behind the text
+    const visible = (p: Point) => {
+      const text = area?.querySelector("article");
+      if (p.sx < 40 || p.sx > width - 40 || p.sy < 110 || p.sy > height - 110)
+        return false;
+      return (
+        !text ||
+        p.sx < text.offsetLeft - 20 ||
+        p.sx > text.offsetLeft + text.offsetWidth + 20 ||
+        p.sy < text.offsetTop - 30 ||
+        p.sy > text.offsetTop + text.offsetHeight + 30
+      );
+    };
 
     const neighbour = (p: Point, except?: Point) => {
       const near = points.filter(
@@ -75,6 +138,17 @@ const ParticleField = () => {
       pointer.x += (pointer.tx - pointer.x) * follow;
       pointer.y += (pointer.ty - pointer.y) * follow;
       pointer.power += ((pointer.active ? 1 : 0) - pointer.power) * follow;
+      if (layer) {
+        const at = layer.step(dt, width, height);
+        pointer.active = at !== null;
+        if (at) {
+          pointer.x = pointer.tx = at.x;
+          pointer.y = pointer.ty = at.y;
+          pointer.power = 1;
+        }
+        shaped = [];
+        signals = [];
+      }
 
       ctx.clearRect(0, 0, width, height);
 
@@ -132,7 +206,7 @@ const ParticleField = () => {
         const dx = p.sx - pointer.x;
         const dy = p.sy - pointer.y;
         const distance = Math.hypot(dx, dy) || 1;
-        if (distance < REACH) {
+        if (distance < REACH && p !== odd) {
           const push = (1 - distance / REACH) ** 2 * 0.12 * pointer.power * dt;
           p.vx += (dx / distance) * push;
           p.vy += (dy / distance) * push;
@@ -221,7 +295,12 @@ const ParticleField = () => {
       }
 
       // Signals hop from point to point along the lines, lighting each they reach
-      if (opened && signals.length < SIGNALS && Math.random() < 0.03 * dt) {
+      if (
+        opened &&
+        !layer &&
+        signals.length < SIGNALS &&
+        Math.random() < 0.03 * dt
+      ) {
         const from = points[Math.floor(Math.random() * points.length)];
         const to = from.on && neighbour(from);
         if (to) signals.push({ from, to, t: 0, hops: 6 });
@@ -267,6 +346,30 @@ const ParticleField = () => {
         ctx.fill();
       }
 
+      if (layer) {
+        odd = null;
+        layer.draw(ctx, points);
+      } else if (opened && !still) {
+        if (!odd || !visible(odd) || shaped.includes(odd)) {
+          const free = points.filter((p) => p.on && visible(p));
+          odd = free[Math.floor(Math.random() * free.length)] ?? null;
+          oddShown = 0;
+        }
+        if (odd) {
+          oddShown = Math.min(oddShown + dt / 90, 1);
+          const blink = (0.55 + 0.45 * Math.sin(time * 0.004)) * oddShown;
+          for (const [r, alpha] of [
+            [11, 0.2],
+            [3.6, 1],
+          ]) {
+            ctx.fillStyle = `rgba(251, 113, 133, ${alpha * blink})`;
+            ctx.beginPath();
+            ctx.arc(odd.sx, odd.sy, r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+
       if (!still) frame = requestAnimationFrame(draw);
     };
 
@@ -308,8 +411,17 @@ const ParticleField = () => {
       if (still) draw(0);
     };
 
+    const onOdd = (e: PointerEvent, box: DOMRect) =>
+      odd !== null &&
+      Math.hypot(
+        odd.sx - (e.clientX - box.left),
+        odd.sy - (e.clientY - box.top)
+      ) < (e.pointerType === "mouse" ? 22 : 32);
+
     const onMove = (e: PointerEvent) => {
+      if (layer) return;
       const box = canvas.getBoundingClientRect();
+      if (area) area.style.cursor = onOdd(e, box) ? "pointer" : "";
       pointer.tx = e.clientX - box.left;
       pointer.ty = e.clientY - box.top;
       if (!pointer.active && pointer.power < 0.05) {
@@ -319,6 +431,7 @@ const ParticleField = () => {
       pointer.active = true;
     };
     const onLeave = () => {
+      if (layer) return;
       pointer.active = false;
     };
     const onUp = (e: PointerEvent) => {
@@ -327,15 +440,10 @@ const ParticleField = () => {
 
     // Click or tap empty space to send a ripple through the network
     const onDown = (e: PointerEvent) => {
-      if ((e.target as Element).closest("a, button")) return;
+      if (layer || (e.target as Element).closest("a, button")) return;
       const box = canvas.getBoundingClientRect();
-      waves.push({
-        x: e.clientX - box.left,
-        y: e.clientY - box.top,
-        r: 0,
-        force: 0.55,
-      });
-      if (waves.length > 5) waves.shift();
+      if (onOdd(e, box)) return play();
+      field.ripple(e.clientX - box.left, e.clientY - box.top, 0.55);
     };
 
     // Hovering "See projects" pulls the nearest dots into a </>
@@ -365,6 +473,28 @@ const ParticleField = () => {
         return pool.shift()!;
       });
     };
+    // The hidden game, only downloaded once someone finds it
+    let gone = false;
+    const onPlay = async () => {
+      if (area) area.style.cursor = "";
+      const loaded = await import("./SignalGame").catch(() => null);
+      if (loaded && !gone) setGame({ Game: loaded.default, field });
+    };
+    let typed = "";
+    const onType = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || layer) return;
+      if (useSlider.getState().slider) return;
+      typed = (typed + e.key.toLowerCase()).slice(-4);
+      if (typed === "play") play();
+    };
+    if (!still && !greeted) {
+      greeted = true;
+      console.log(
+        "%cOne dot on this page isn't like the others. Click it, or type play.",
+        "color: #34d399; font-size: 14px"
+      );
+    }
+
     const trigger = canvas.parentElement?.querySelector("[data-shape]");
 
     const observer = new ResizeObserver(resize);
@@ -375,6 +505,8 @@ const ParticleField = () => {
       trigger?.addEventListener("pointerenter", onShape);
       trigger?.addEventListener("pointerleave", onShape);
       area?.addEventListener("pointerdown", onDown);
+      window.addEventListener(PLAY, onPlay);
+      window.addEventListener("keydown", onType);
       window.addEventListener("pointermove", onMove);
       window.addEventListener("pointerup", onUp);
       window.addEventListener("pointercancel", onUp);
@@ -382,6 +514,9 @@ const ParticleField = () => {
     }
 
     return () => {
+      gone = true;
+      window.removeEventListener(PLAY, onPlay);
+      window.removeEventListener("keydown", onType);
       cancelAnimationFrame(frame);
       observer.disconnect();
       trigger?.removeEventListener("pointerenter", onShape);
@@ -402,6 +537,7 @@ const ParticleField = () => {
         aria-hidden="true"
         className="absolute inset-0 w-full h-full"
       />
+      {game && <game.Game field={game.field} onExit={exit} />}
     </>
   );
 };

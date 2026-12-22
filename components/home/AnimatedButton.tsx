@@ -3,7 +3,8 @@
 import Link from "next/link";
 
 interface AnimatedButtonProps {
-  href?: string; // without one, it's a submit button
+  href?: string; // without one, it's a button: `onClick`, or else submit
+  onClick?: () => void;
   text: string;
   primary?: boolean;
   download?: string;
@@ -35,6 +36,7 @@ const magnet = {
 
 const AnimatedButton = ({
   href,
+  onClick,
   text,
   primary = false,
   download,
@@ -62,7 +64,8 @@ const AnimatedButton = ({
   if (!href)
     return (
       <button
-        type="submit"
+        type={onClick ? "button" : "submit"}
+        onClick={onClick}
         disabled={disabled}
         className={className}
         {...magnet}

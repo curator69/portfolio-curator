@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { play } from "./play";
 
 const SIZE = 104; // drawing units; the logo is the middle 64, the rest is glow
 const R =
@@ -8,6 +9,7 @@ const R =
 const LETTER = 0.42; // px per unit of the path above
 const LAYERS = 7; // slices that make up the letter's thickness
 const SEGMENTS = 80;
+const CLICKS = 5; // on the home page logo, to start the hidden game
 
 // A gyroscope: each ring flips around its own axis while a light runs along it
 const rings = [
@@ -41,6 +43,9 @@ const Monogram = () => {
     let turns = 0; // full turns asked for by hovering
     let hovered = false;
     let energy = 0; // eases to 1 while hovered
+    let clicks = 0;
+    let lastClick = 0;
+    let wound = 0; // eases to 1 as the clicks add up
     let entered = still ? 1 : 0;
     let clock = 900;
     let last = performance.now();
@@ -196,9 +201,9 @@ const Monogram = () => {
     };
 
     const drawSparks = (ms: number) => {
-      if (hovered)
+      if (hovered || wound > 0.1)
         for (const { x, y } of tips)
-          if (Math.random() < ms / 45)
+          if (Math.random() < (ms / 45) * (1 + wound * 3))
             sparks.push({
               x,
               y,
@@ -225,7 +230,9 @@ const Monogram = () => {
       if (!canvas.closest("[data-hold]"))
         entered = Math.min(entered + ms / 1500, 1);
       energy += ((hovered ? 1 : 0) - energy) * ease(0.005);
-      clock += ms * (1 + energy * 1.8);
+      if (now - lastClick > 1500) clicks = 0;
+      wound += (clicks / CLICKS - wound) * ease(0.006);
+      clock += ms * (1 + energy * 1.8 + wound * 7);
       yaw += (look.x + Math.sin(clock * 0.0007) * 0.16 - yaw) * ease(0.005);
       pitch += (look.y + Math.cos(clock * 0.0009) * 0.1 - pitch) * ease(0.005);
       spin += (turns * Math.PI * 2 - spin) * ease(0.0042);
@@ -238,7 +245,7 @@ const Monogram = () => {
       const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, 44);
       glow.addColorStop(
         0,
-        `rgba(16, 185, 129, ${(0.26 + energy * 0.2) * open})`
+        `rgba(16, 185, 129, ${(0.26 + energy * 0.2 + wound * 0.5) * open})`
       );
       glow.addColorStop(1, "rgba(16, 185, 129, 0)");
       ctx.fillStyle = glow;
@@ -275,6 +282,17 @@ const Monogram = () => {
       hovered = false;
     };
 
+    // Each click winds it up, until it lets the game out. Elsewhere it's a link.
+    const onClick = () => {
+      if (box.closest("a")) return;
+      clicks++;
+      turns++;
+      lastClick = performance.now();
+      if (clicks < CLICKS) return;
+      clicks = 0;
+      play();
+    };
+
     // Rests while scrolled out of view
     const seen = new IntersectionObserver(([entry]) => {
       cancelAnimationFrame(frame);
@@ -285,17 +303,19 @@ const Monogram = () => {
     window.addEventListener("pointermove", onMove);
     box.addEventListener("pointerenter", onEnter);
     box.addEventListener("pointerleave", onLeave);
+    box.addEventListener("click", onClick);
     return () => {
       cancelAnimationFrame(frame);
       seen.disconnect();
       window.removeEventListener("pointermove", onMove);
       box.removeEventListener("pointerenter", onEnter);
       box.removeEventListener("pointerleave", onLeave);
+      box.removeEventListener("click", onClick);
     };
   }, []);
 
   return (
-    <span className="relative block w-16 h-16 md:w-20 md:h-20">
+    <span className="relative block select-none w-16 h-16 md:w-20 md:h-20">
       <canvas
         ref={canvasRef}
         aria-hidden="true"

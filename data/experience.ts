@@ -33,7 +33,7 @@ export const data: Experience[] = [
   {
     title: "Software Engineer",
     company_name: "Apex Tigre",
-    company_url: "https://www.apexgroup.com/",
+    company_url: "https://www.apexgroup.com/technology-platforms/apex-tigre/",
     icon: apexTigre,
     iconBg: "white",
     date: "Feb 2025 - March 2026",

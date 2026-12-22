@@ -360,6 +360,15 @@ html:not([data-filtering]) [data-card] {
   animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* The filter animates itself, so show it live instead of cross-fading copies */
+::view-transition-old(project-filter) {
+  display: none;
+}
+
+::view-transition-new(project-filter) {
+  animation: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

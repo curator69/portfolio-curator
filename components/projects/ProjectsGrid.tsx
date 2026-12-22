@@ -5,20 +5,21 @@ import Link from "next/link";
 import { useState } from "react";
 import { flushSync } from "react-dom";
 import AnimatedButton from "@/components/home/AnimatedButton";
+import Filter from "./Filter";
 import ProjectLinks from "./ProjectLinks";
 import ProjectMedia from "./ProjectMedia";
 
 const filters = ["All", "Professional", "Personal"] as const;
-type Filter = (typeof filters)[number];
+type FilterName = (typeof filters)[number];
 
 export default function ProjectsGrid() {
-  const [selected, setSelected] = useState<Filter>("All");
+  const [selected, setSelected] = useState<FilterName>("All");
   const shown = (project: { type: string }) =>
     selected === "All" || project.type === selected;
 
   // The browser animates each card from its old place to its new one.
   // Where that isn't supported, the list just updates.
-  const select = (filter: Filter) => {
+  const select = (filter: FilterName) => {
     if (!("startViewTransition" in document)) return setSelected(filter);
     const root = document.documentElement;
     root.setAttribute("data-filtering", "");
@@ -29,36 +30,7 @@ export default function ProjectsGrid() {
 
   return (
     <div className="max-w-5xl mx-auto pb-24">
-      <div className="inline-flex rounded-full border border-white/15 bg-black/60 p-1 mb-10 md:mb-14">
-        {filters.map((filter) => (
-          <button
-            key={filter}
-            type="button"
-            aria-pressed={selected === filter}
-            className={`relative rounded-full px-4 sm:px-6 py-2 text-sm md:text-base transition-colors duration-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400 ${
-              selected === filter
-                ? "text-black"
-                : "text-white hover:text-emerald-400"
-            }`}
-            onClick={() => select(filter)}
-          >
-            {selected === filter && (
-              <span
-                data-card
-                className="absolute inset-0 rounded-full bg-emerald-400"
-                style={{ viewTransitionName: "filter-pill" }}
-              />
-            )}
-            <span
-              data-card
-              className="relative"
-              style={{ viewTransitionName: `filter-${filter}` }}
-            >
-              {filter}
-            </span>
-          </button>
-        ))}
-      </div>
+      <Filter options={filters} selected={selected} onSelect={select} />
 
       <div className="space-y-5 md:space-y-8">
         {featured.filter(shown).map((project) => (

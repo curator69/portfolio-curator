@@ -8,10 +8,14 @@ const PageHeader = ({ title }: { title: string }) => (
     <Link href="/" aria-label="Go to home" className="absolute top-6 left-6">
       <Monogram letter="R" size="md" animated={false} />
     </Link>
-    <CrypticName
-      text={title}
-      className="text-[11vw] md:text-7xl lg:text-8xl uppercase leading-none"
-    />
+    {/* Long titles shrink to stay on one line */}
+    <div
+      style={{
+        fontSize: `min(11vw, 6rem, ${100 / title.length}vw, ${1120 / title.length}px)`,
+      }}
+    >
+      <CrypticName text={title} className="uppercase leading-none" />
+    </div>
   </header>
 );
 

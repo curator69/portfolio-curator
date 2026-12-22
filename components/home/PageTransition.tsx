@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { usePathname, useRouter } from "next/navigation";
 import { lightStyle, orbitron } from "./CrypticName";
+import { scrollMemory } from "@/components/Content/Content";
 import styles from "./PageTransition.module.scss";
 
 const RIM = 0.035; // how far the bright edge runs ahead of the dark sheet
@@ -47,6 +48,7 @@ const PageTransition = ({ children }: { children: React.ReactNode }) => {
   const sheet = useRef<SVGPathElement>(null);
   const name = useRef<HTMLDivElement>(null);
   const arrive = useRef<(() => void) | undefined>(undefined);
+  const morphing = useRef(false);
   const [label, setLabel] = useState<string | null>(null);
   // Pauses the new page's entrance so it plays as the curtain lifts, not under it
   const [hold, setHold] = useState(false);
@@ -108,7 +110,7 @@ const PageTransition = ({ children }: { children: React.ReactNode }) => {
   };
 
   const go = async (url: URL) => {
-    const text = url.pathname.slice(1) || "home";
+    const text = url.pathname.split("/").pop()?.replace(/-/g, " ") || "home";
     flushSync(() => {
       setLabel(text);
       setHold(true);
@@ -151,6 +153,39 @@ const PageTransition = ({ children }: { children: React.ReactNode }) => {
     setLabel(null);
   };
 
+  // Links with data-morph="<slug>" skip the curtain: the project's picture grows
+  // from its card into the page, or shrinks back when returning to the list
+  const morph = async (url: URL, slug: string) => {
+    morphing.current = true;
+    const card = () =>
+      root.current?.querySelector<HTMLElement>(
+        `[data-project="${slug}"] [data-media]`
+      );
+    const opening = card();
+    if (opening) opening.style.viewTransitionName = "project-media";
+    else scrollMemory.restore = true;
+
+    try {
+      const transition = document.startViewTransition(async () => {
+        const arrived = new Promise<void>((done) => (arrive.current = done));
+        router.push(url.pathname);
+        await Promise.race([arrived, sleep(3000)]);
+        const page = root.current?.querySelector<HTMLElement>(".page-enter");
+        if (page) page.style.animationName = "none";
+        const closing = !opening && card();
+        if (closing) closing.style.viewTransitionName = "project-media";
+      });
+      transition.ready.catch(() => {}); // skipped: the page still changes
+      await transition.finished;
+    } catch {
+      // Same here: only the animation was lost
+    } finally {
+      const media = card();
+      if (media) media.style.viewTransitionName = "";
+      morphing.current = false;
+    }
+  };
+
   const onClickCapture = (e: React.MouseEvent) => {
     const link = (e.target as Element).closest("a");
     if (
@@ -170,7 +205,10 @@ const PageTransition = ({ children }: { children: React.ReactNode }) => {
     if (url.origin !== location.origin || url.pathname === pathname) return;
 
     e.preventDefault(); // next/link sees this and leaves the navigation to us
-    if (label === null) go(url);
+    if (label !== null || morphing.current) return;
+    if (link.dataset.morph && "startViewTransition" in document)
+      morph(url, link.dataset.morph);
+    else go(url);
   };
 
   return (
@@ -196,8 +234,12 @@ const PageTransition = ({ children }: { children: React.ReactNode }) => {
             <path ref={rim} fill="#34d399" />
             <path ref={sheet} fill="url(#curtain)" />
           </svg>
-          <div ref={name} className={`${styles.name} ${orbitron.className}`}>
-            {label.split("").map((char, index) => (
+          <div
+            ref={name}
+            className={`${styles.name} ${orbitron.className}`}
+            style={{ fontSize: `min(11vw, 9rem, ${100 / label.length}vw)` }}
+          >
+            {[...label.replace(/ /g, "\u00a0")].map((char, index) => (
               <span key={index} className={styles.letter}>
                 <span
                   style={{

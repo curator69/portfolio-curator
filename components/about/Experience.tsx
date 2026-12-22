@@ -4,7 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { data } from "@/data/experience";
-import DownloadResumeBtn from "./DownloadResumeBtn";
+import ResumeButtons from "./ResumeButtons";
 
 const ease = "ease-[cubic-bezier(0.22,1,0.36,1)]";
 
@@ -13,9 +13,9 @@ const Experience = () => {
 
   return (
     <section>
-      <div className="flex items-center justify-between gap-4 mb-6 md:mb-8">
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-6 md:mb-8">
         <h2 className="text-2xl md:text-3xl font-bold">Experience</h2>
-        <DownloadResumeBtn />
+        <ResumeButtons />
       </div>
 
       <div className="border-b border-white/15">
@@ -81,7 +81,10 @@ const Experience = () => {
                   </div>
 
                   {/* Plus that folds into a minus */}
-                  <span aria-hidden="true" className="relative w-4 h-4 shrink-0">
+                  <span
+                    aria-hidden="true"
+                    className="relative w-4 h-4 shrink-0"
+                  >
                     <span className="absolute top-1/2 left-0 w-full h-0.5 -translate-y-1/2 bg-current" />
                     <span
                       className={`absolute top-1/2 left-0 w-full h-0.5 -translate-y-1/2 bg-current transition-transform duration-700 ${ease} ${

@@ -2,16 +2,14 @@ import PageHeader from "@/components/home/PageHeader";
 import ContactForm from "@/components/contact/ContactForm";
 import CopyEmail from "@/components/contact/CopyEmail";
 import { socials } from "@/data/socials";
-import { Metadata } from "next";
+import { pageMetadata } from "@/metadata";
 
-export const metadata: Metadata = {
-  title: "Contact | Rushikesh Portfolio",
+export const metadata = pageMetadata({
+  title: "Contact",
   description:
     "Get in touch with Rushikesh. Available for freelance work and open to new opportunities.",
-  alternates: {
-    canonical: "https://portfolio-curator.vercel.app/contact",
-  },
-};
+  path: "/contact",
+});
 
 export default function Page() {
   return (

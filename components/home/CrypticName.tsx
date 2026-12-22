@@ -106,7 +106,7 @@ const CrypticName = ({ text, className = "" }: CrypticNameProps) => {
       aria-label={text}
       className={`${className} ${orbitron.className} tracking-tight whitespace-nowrap`}
     >
-      {text.split("").map((char, index) => (
+      {[...text.replace(/ /g, "\u00a0")].map((char, index) => (
         <span
           key={index}
           aria-hidden="true"

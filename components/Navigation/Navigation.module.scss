@@ -7,11 +7,8 @@
   align-items: flex-end;
   gap: 0.25rem;
   padding: 7rem 2rem;
-  background: radial-gradient(
-      90vmax 70vmax at 100% var(--corner),
-      #0b513b,
-      transparent
-    ),
+  background:
+    radial-gradient(90vmax 70vmax at 100% var(--corner), #0b513b, transparent),
     #031c15;
 
   /* A field of dots: always faintly there, and bright near the cursor */
@@ -32,7 +29,8 @@
 
   /* Two masks: the light under the cursor, and the ring that opens the menu */
   &::after {
-    --mask: radial-gradient(
+    --mask:
+      radial-gradient(
         circle 190px at var(--mx) var(--my),
         rgba(0, 0, 0, 0.85),
         transparent

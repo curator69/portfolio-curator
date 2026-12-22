@@ -1,15 +1,13 @@
 import PageHeader from "@/components/home/PageHeader";
 import ProjectsGrid from "@/components/projects/ProjectsGrid";
-import { Metadata } from "next";
+import { pageMetadata } from "@/metadata";
 
-export const metadata: Metadata = {
-  title: "Projects | Rushikesh Portfolio",
+export const metadata = pageMetadata({
+  title: "Projects",
   description:
-    "Explore Rushikesh's professional and personal projects — from travel platforms and mapping tools to open-source Go APIs and React apps.",
-  alternates: {
-    canonical: "https://portfolio-curator.vercel.app/projects",
-  },
-};
+    "Selected work by Rushikesh, from travel booking platforms to Go APIs and event-driven services.",
+  path: "/projects",
+});
 
 export default function Page() {
   return (

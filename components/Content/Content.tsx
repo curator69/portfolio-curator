@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { Slider } from "@/store/useSlider";
 import Backdrop from "./Backdrop";
 import styles from "./Content.module.scss";
@@ -10,12 +10,28 @@ type Props = {
   onClose: () => void;
 };
 
+// Set before a navigation that should return to the page's last position
+export const scrollMemory = { restore: false };
+
 const Content = ({ children, slider, pathname, onClose }: Props) => {
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  // This div scrolls instead of the window, so Next can't reset it for us
+  const positions = useRef(new Map<string, number>());
+
   useEffect(() => {
-    scrollRef.current?.scrollTo({ top: 0, behavior: "instant" });
+    const onPop = () => {
+      scrollMemory.restore = true;
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
+  // This div scrolls instead of the window, so Next can't handle it for us:
+  // new pages start at the top, going back returns to where you were
+  useLayoutEffect(() => {
+    const top = scrollMemory.restore ? positions.current.get(pathname) : 0;
+    scrollMemory.restore = false;
+    scrollRef.current?.scrollTo({ top: top ?? 0, behavior: "instant" });
   }, [pathname]);
 
   useEffect(() => {
@@ -25,7 +41,13 @@ const Content = ({ children, slider, pathname, onClose }: Props) => {
   return (
     <div className={`${styles.slab} ${slider ? styles[slider] : ""}`}>
       <Backdrop pathname={pathname} />
-      <div ref={scrollRef} className={styles.scroll}>
+      <div
+        ref={scrollRef}
+        className={styles.scroll}
+        onScroll={(e) =>
+          positions.current.set(pathname, e.currentTarget.scrollTop)
+        }
+      >
         <div key={pathname} className="page-enter">
           {children}
         </div>

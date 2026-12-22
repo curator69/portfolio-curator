@@ -11,6 +11,13 @@ const WAVE_SPEED = 0.75; // px per ms that a ripple spreads
 const WAVE_EDGE = 90; // px behind the ripple's front that still gets pushed
 const SIGNALS = 7; // lights travelling along the lines at once
 
+// </> as dots, in units of one gap between them
+const SHAPE = [
+  ...[3, 2, 1, 0, 1, 2, 3].map((x, i) => [x - 9, i - 3]),
+  ...[-3, -2, -1, 0, 1, 2, 3].map((y) => [-y * 0.6, y]),
+  ...[0, 1, 2, 3, 2, 1, 0].map((x, i) => [x + 6, i - 3]),
+];
+
 const wrap = (value: number, size: number) => {
   const span = size + MARGIN * 2;
   return ((((value + MARGIN) % span) + span) % span) - MARGIN;
@@ -25,6 +32,7 @@ const ParticleField = () => {
     if (!canvas || !ctx) return;
 
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const area = canvas.parentElement;
     let width = 0;
     let height = 0;
     let frame = 0;
@@ -44,6 +52,8 @@ const ParticleField = () => {
     let waves: { x: number; y: number; r: number; force: number }[] = [];
     let signals: { from: Point; to: Point; t: number; hops: number }[] = [];
     let opened = still;
+    let shaped: Point[] = []; // points holding the </> while a button is hovered
+    let gather = 0;
     // `x`/`y` chase the real cursor, which is what makes the movement feel soft
     const pointer = { tx: 0, ty: 0, x: 0, y: 0, power: 0, active: false };
 
@@ -93,7 +103,25 @@ const ParticleField = () => {
         ctx.fillRect(0, 0, width, height);
       }
 
+      // Points in the shape are eased to their place and left alone by the rest
+      gather += ((shaped.length ? 1 : 0) - gather) * (1 - Math.pow(0.95, dt));
+      const text = area?.querySelector("article");
+      const gap = Math.min(15, width / 28);
+      // Centred between the buttons and the bottom of the screen
+      const below = text ? text.offsetTop + text.offsetHeight : height * 0.7;
+      shaped.forEach((p, i) => {
+        const pull = 1 - Math.pow(0.92, dt);
+        p.x += (width / 2 + SHAPE[i][0] * gap - p.x) * pull;
+        p.y += ((below + height) / 2 + SHAPE[i][1] * gap - p.y) * pull;
+        p.sx = p.x;
+        p.sy = p.y;
+        p.vx = p.vy = 0;
+        p.lit = Math.max(p.lit, 0.45 * gather);
+        p.on = 1;
+      });
+
       for (const p of points) {
+        if (shaped.includes(p)) continue;
         // A slow current. It's the curl of a wave pattern, so it swirls but never
         // converges: any field with sinks would gather the points into knots.
         const a = p.x * 0.004 + time * 0.00009;
@@ -154,6 +182,7 @@ const ParticleField = () => {
         const p = points[i];
         for (let j = i + 1; j < points.length; j++) {
           const q = points[j];
+          if (shaped.includes(p) || shaped.includes(q)) continue;
           const dx = p.x - q.x;
           const dy = p.y - q.y;
           const squared = dx * dx + dy * dy;
@@ -297,7 +326,6 @@ const ParticleField = () => {
     };
 
     // Click or tap empty space to send a ripple through the network
-    const area = canvas.parentElement;
     const onDown = (e: PointerEvent) => {
       if ((e.target as Element).closest("a, button")) return;
       const box = canvas.getBoundingClientRect();
@@ -310,11 +338,42 @@ const ParticleField = () => {
       if (waves.length > 5) waves.shift();
     };
 
+    // Hovering "See projects" pulls the nearest dots into a </>
+    const onShape = (e: Event) => {
+      if (still) return;
+      if (e.type === "pointerleave") {
+        // Let go with a little push, so they scatter instead of drifting off
+        for (const p of shaped) {
+          p.vx = (Math.random() - 0.5) * 5;
+          p.vy = (Math.random() - 0.5) * 5;
+        }
+        shaped = [];
+        return;
+      }
+      const from = (p: Point) =>
+        Math.hypot(p.x - width / 2, p.y - height * 0.8);
+      const free = [...points].sort((a, b) => from(a) - from(b));
+      // Give each place its nearest dot, so paths don't cross the whole screen
+      if (free.length < SHAPE.length * 1.5) return;
+      const pool = free.slice(0, SHAPE.length);
+      shaped = SHAPE.map(([x]) => {
+        pool.sort(
+          (a, b) =>
+            Math.abs(a.x - width / 2 - x * 15) -
+            Math.abs(b.x - width / 2 - x * 15)
+        );
+        return pool.shift()!;
+      });
+    };
+    const trigger = canvas.parentElement?.querySelector("[data-shape]");
+
     const observer = new ResizeObserver(resize);
     observer.observe(canvas);
     resize();
     if (!still) {
       frame = requestAnimationFrame(draw);
+      trigger?.addEventListener("pointerenter", onShape);
+      trigger?.addEventListener("pointerleave", onShape);
       area?.addEventListener("pointerdown", onDown);
       window.addEventListener("pointermove", onMove);
       window.addEventListener("pointerup", onUp);
@@ -325,6 +384,8 @@ const ParticleField = () => {
     return () => {
       cancelAnimationFrame(frame);
       observer.disconnect();
+      trigger?.removeEventListener("pointerenter", onShape);
+      trigger?.removeEventListener("pointerleave", onShape);
       area?.removeEventListener("pointerdown", onDown);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);

@@ -63,7 +63,7 @@ const patterns: Record<string, Pattern> = {
 
 const Backdrop = ({ pathname }: { pathname: string }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const pattern = patterns[pathname];
+  const pattern = patterns[`/${pathname.split("/")[1]}`]; // project pages share the list's
 
   useEffect(() => {
     const canvas = canvasRef.current;

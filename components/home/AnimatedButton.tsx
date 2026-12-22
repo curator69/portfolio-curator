@@ -5,6 +5,7 @@ interface AnimatedButtonProps {
   text: string;
   primary?: boolean;
   download?: string;
+  newTab?: boolean;
   disabled?: boolean;
 }
 
@@ -13,6 +14,7 @@ const AnimatedButton = ({
   text,
   primary = false,
   download,
+  newTab,
   disabled,
 }: AnimatedButtonProps) => {
   const className = `group relative overflow-hidden rounded-full border px-5 py-2.5 text-sm md:text-base whitespace-nowrap transition-colors disabled:opacity-60 disabled:cursor-wait duration-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-400 ${
@@ -38,6 +40,13 @@ const AnimatedButton = ({
       <button type="submit" disabled={disabled} className={className}>
         {content}
       </button>
+    );
+
+  if (newTab)
+    return (
+      <a href={href} target="_blank" rel="noopener" className={className}>
+        {content}
+      </a>
     );
 
   return download ? (

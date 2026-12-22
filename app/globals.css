@@ -272,7 +272,11 @@ input:-webkit-autofill:focus {
   --dy: 18vh;
   top: -35vmax;
   left: -30vmax;
-  background: radial-gradient(closest-side, rgba(16, 185, 129, 0.2), transparent);
+  background: radial-gradient(
+    closest-side,
+    rgba(16, 185, 129, 0.2),
+    transparent
+  );
 }
 
 .aurora::after {
@@ -280,7 +284,11 @@ input:-webkit-autofill:focus {
   --dy: -16vh;
   right: -30vmax;
   bottom: -35vmax;
-  background: radial-gradient(closest-side, rgba(13, 148, 136, 0.22), transparent);
+  background: radial-gradient(
+    closest-side,
+    rgba(13, 148, 136, 0.22),
+    transparent
+  );
   animation-duration: 29s;
 }
 
@@ -304,6 +312,22 @@ input:-webkit-autofill:focus {
   initial-value: 5000px;
 }
 
+/* A light running along a diagram line; needs pathLength={100} */
+@keyframes signal {
+  from {
+    stroke-dashoffset: 14;
+  }
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+
+.signal {
+  stroke-dasharray: 14 200;
+  stroke-dashoffset: 14;
+  animation: signal 2.6s ease-in-out infinite backwards;
+}
+
 /* Strokes draw themselves; needs pathLength={1} on the shape */
 @keyframes draw {
   from {
@@ -323,6 +347,11 @@ input:-webkit-autofill:focus {
     animation-timeline: view();
     animation-range: entry 0% entry 45%;
   }
+}
+
+/* Cards only glide while filtering, not when a project opens */
+html:not([data-filtering]) [data-card] {
+  view-transition-name: none !important;
 }
 
 /* Project filter: cards glide to their new places */

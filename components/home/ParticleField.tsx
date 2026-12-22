@@ -231,7 +231,8 @@ const ParticleField = () => {
           p.vy += (wy / away) * wave.force * strength * dt;
         }
 
-        const drag = Math.pow(0.975, dt);
+        // The red dot barely drifts, so it can be caught
+        const drag = Math.pow(p === odd ? 0.85 : 0.975, dt);
         p.vx *= drag;
         p.vy *= drag;
         p.x = wrap(p.x + p.vx * dt, width);
@@ -355,7 +356,7 @@ const ParticleField = () => {
         odd = null;
         layer.draw(ctx, points);
       } else if (opened && !still) {
-        if (!odd || !visible(odd, 5)) {
+        if (odd ? !visible(odd, 5) : !waves.length) {
           const free = points.filter(
             (p) => p.on && !shaped.includes(p) && visible(p, 45)
           );
@@ -365,7 +366,7 @@ const ParticleField = () => {
         if (odd) {
           odd.depth *= Math.pow(0.96, dt); // so it stops shifting with the cursor
           oddShown = Math.min(oddShown + dt / 90, 1);
-          const blink = (0.55 + 0.45 * Math.sin(time * 0.004)) * oddShown;
+          const blink = (0.7 + 0.3 * Math.sin(time * 0.004)) * oddShown;
           for (const [r, alpha] of [
             [11, 0.2],
             [3.6, 1],

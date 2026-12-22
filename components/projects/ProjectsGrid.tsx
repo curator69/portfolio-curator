@@ -163,6 +163,7 @@ export default function ProjectsGrid() {
         <div className="mt-14 flex justify-center">
           <AnimatedButton
             href="https://github.com/curator69"
+            newTab
             text="More on GitHub"
           />
         </div>

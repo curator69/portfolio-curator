@@ -48,6 +48,7 @@ const SignalGame = ({ field, onExit }: Props) => {
   const [score, setScore] = useState(0);
   const [best, setBest] = useState(readBest);
   const [over, setOver] = useState(false);
+  const [ready, setReady] = useState(false); // the result's buttons work
   const [record, setRecord] = useState(false);
   const [hint, setHint] = useState(true);
   const slider = useSlider((state) => state.slider);
@@ -99,6 +100,7 @@ const SignalGame = ({ field, onExit }: Props) => {
   const restart = () => {
     setScore(0);
     setOver(false);
+    setReady(false);
     setRecord(false);
     start();
     rootRef.current?.focus();
@@ -167,10 +169,13 @@ const SignalGame = ({ field, onExit }: Props) => {
     if (page) page.style.opacity = over ? "0" : "0.08";
   }, [over]);
 
-  // Late enough that a last press of the space bar doesn't start a new round
+  // Late enough that a last frantic click or press doesn't skip the result
   useEffect(() => {
     if (!over) return;
-    const timer = setTimeout(() => againRef.current?.focus(), 700);
+    const timer = setTimeout(() => {
+      setReady(true);
+      againRef.current?.focus();
+    }, 700);
     return () => clearTimeout(timer);
   }, [over]);
 
@@ -224,7 +229,7 @@ const SignalGame = ({ field, onExit }: Props) => {
         <button
           type="button"
           onClick={onExit}
-          className={`${button} rise absolute top-6 left-6 border-white/25 text-gray-200 hover:border-emerald-400 hover:text-white cursor-pointer`}
+          className={`${button} rise absolute bottom-6 left-6 border-white/25 text-gray-200 hover:border-emerald-400 hover:text-white cursor-pointer`}
         >
           Exit
         </button>
@@ -240,7 +245,7 @@ const SignalGame = ({ field, onExit }: Props) => {
       )}
 
       <p
-        className={`pointer-events-none absolute inset-x-6 bottom-24 md:bottom-16 text-center text-sm md:text-base text-gray-200 text-balance transition-opacity duration-700 ${hint ? "" : "opacity-0"}`}
+        className={`pointer-events-none absolute inset-x-6 bottom-24 text-center text-sm md:text-base text-gray-200 text-balance transition-opacity duration-700 ${hint ? "" : "opacity-0"}`}
       >
         Collect the <span className="text-emerald-400">green signals</span> and
         keep away from the <span className="text-rose-400">red glitches</span>.{" "}
@@ -268,7 +273,9 @@ const SignalGame = ({ field, onExit }: Props) => {
               {!record && best > 0 && `. Your best is ${best}.`}
             </p>
           </div>
-          <div className="mt-9 flex gap-3 sm:gap-4">
+          <div
+            className={`mt-9 flex gap-3 sm:gap-4 ${ready ? "" : "pointer-events-none"}`}
+          >
             <button
               ref={againRef}
               type="button"

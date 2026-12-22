@@ -106,17 +106,22 @@ const ParticleField = () => {
       },
     };
 
-    // Whether a dot is in clear view: not at the edges or behind the text
-    const visible = (p: Point) => {
+    // Whether a dot is in clear view, at least `room` px from the text and edges
+    const visible = (p: Point, room: number) => {
       const text = area?.querySelector("article");
-      if (p.sx < 40 || p.sx > width - 40 || p.sy < 110 || p.sy > height - 110)
+      if (
+        p.sx < room ||
+        p.sx > width - room ||
+        p.sy < 60 + room ||
+        p.sy > height - 60 - room
+      )
         return false;
       return (
         !text ||
-        p.sx < text.offsetLeft - 20 ||
-        p.sx > text.offsetLeft + text.offsetWidth + 20 ||
-        p.sy < text.offsetTop - 30 ||
-        p.sy > text.offsetTop + text.offsetHeight + 30
+        p.sx < text.offsetLeft - room ||
+        p.sx > text.offsetLeft + text.offsetWidth + room ||
+        p.sy < text.offsetTop - room ||
+        p.sy > text.offsetTop + text.offsetHeight + room
       );
     };
 
@@ -350,12 +355,15 @@ const ParticleField = () => {
         odd = null;
         layer.draw(ctx, points);
       } else if (opened && !still) {
-        if (!odd || !visible(odd) || shaped.includes(odd)) {
-          const free = points.filter((p) => p.on && visible(p));
+        if (!odd || !visible(odd, 5)) {
+          const free = points.filter(
+            (p) => p.on && !shaped.includes(p) && visible(p, 45)
+          );
           odd = free[Math.floor(Math.random() * free.length)] ?? null;
           oddShown = 0;
         }
         if (odd) {
+          odd.depth *= Math.pow(0.96, dt); // so it stops shifting with the cursor
           oddShown = Math.min(oddShown + dt / 90, 1);
           const blink = (0.55 + 0.45 * Math.sin(time * 0.004)) * oddShown;
           for (const [r, alpha] of [
@@ -460,7 +468,9 @@ const ParticleField = () => {
       }
       const from = (p: Point) =>
         Math.hypot(p.x - width / 2, p.y - height * 0.8);
-      const free = [...points].sort((a, b) => from(a) - from(b));
+      const free = points
+        .filter((p) => p !== odd)
+        .sort((a, b) => from(a) - from(b));
       // Give each place its nearest dot, so paths don't cross the whole screen
       if (free.length < SHAPE.length * 1.5) return;
       const pool = free.slice(0, SHAPE.length);

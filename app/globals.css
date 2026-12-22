@@ -128,6 +128,12 @@ input:-webkit-autofill:focus {
   }
 }
 
+@keyframes slide {
+  from {
+    transform: translateY(24px);
+  }
+}
+
 @keyframes letterRise {
   from {
     transform: translateY(110%);
@@ -139,8 +145,17 @@ input:-webkit-autofill:focus {
   animation: rise 0.7s var(--ease) backwards;
 }
 
+.page-enter[data-landing] {
+  animation: none;
+}
+
 .rise {
   animation: rise 0.9s var(--ease) backwards;
+}
+
+/* Without the fade, so the first text someone sees is there from the start */
+[data-landing] .rise {
+  animation-name: slide;
 }
 
 .letter-rise {

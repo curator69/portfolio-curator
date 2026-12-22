@@ -182,11 +182,11 @@ const ParticleField = () => {
         const p = points[i];
         for (let j = i + 1; j < points.length; j++) {
           const q = points[j];
-          if (shaped.includes(p) || shaped.includes(q)) continue;
           const dx = p.x - q.x;
           const dy = p.y - q.y;
           const squared = dx * dx + dy * dy;
           if (squared > LINK * LINK) continue;
+          if (shaped.includes(p) || shaped.includes(q)) continue;
           const distance = Math.sqrt(squared) || 1;
 
           if (distance < SPACING) {

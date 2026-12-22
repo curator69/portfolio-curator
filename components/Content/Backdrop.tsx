@@ -54,9 +54,13 @@ const patterns: Record<string, Pattern> = {
     const cy = height - 45;
     return range((time * 0.014) % gap, Math.hypot(width, height), gap).map(
       (r) => {
-        const arc = Math.max(24, Math.ceil((r * Math.PI * 2) / STEP));
+        // Past the corner's edges, only the up-left part is ever on screen
+        const spare = r > 140 ? Math.asin(110 / r) : Math.PI * 0.75;
+        const start = Math.PI - spare;
+        const sweep = Math.PI / 2 + spare * 2;
+        const arc = Math.max(24, Math.ceil((r * sweep) / STEP));
         return range(0, arc, 1).map((i): Point => {
-          const angle = (i / arc) * Math.PI * 2;
+          const angle = start + (i / arc) * sweep;
           const wobble = r + Math.sin(angle * 5 + time * 0.0004) * r * 0.018;
           return [cx + Math.cos(angle) * wobble, cy + Math.sin(angle) * wobble];
         });
@@ -157,7 +161,9 @@ const Backdrop = ({ pathname }: { pathname: string }) => {
     };
 
     const resize = () => {
-      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      // Phones get slightly softer lines for about half the pixels to fill
+      const touch = window.matchMedia("(pointer: coarse)").matches;
+      const ratio = Math.min(window.devicePixelRatio || 1, touch ? 1.5 : 2);
       width = canvas.clientWidth;
       height = canvas.clientHeight;
       canvas.width = width * ratio;

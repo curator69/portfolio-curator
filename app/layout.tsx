@@ -1,7 +1,9 @@
 import "./globals.css";
-import { GeistMono } from "geist/font/mono";
+import { Geist_Mono } from "next/font/google";
 import { pageMetadata } from "@/metadata";
 import ClientLayout from "@/components/home/client-layout";
+
+const geistMono = Geist_Mono({ subsets: ["latin"] });
 
 type Props = {
   children: React.ReactNode;
@@ -16,7 +18,7 @@ export const metadata = pageMetadata({
 
 export default function RootLayout({ children }: Props) {
   return (
-    <html lang="en" className={GeistMono.className}>
+    <html lang="en" className={geistMono.className}>
       <body>
         <ClientLayout>{children}</ClientLayout>
       </body>

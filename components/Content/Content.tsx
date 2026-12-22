@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Slider } from "@/store/useSlider";
 import Backdrop from "./Backdrop";
 import usePageThrow from "./usePageThrow";
@@ -17,6 +17,10 @@ export const scrollMemory = { restore: false };
 const Content = ({ children, slider, pathname, onClose }: Props) => {
   const slabRef = usePageThrow();
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  // The page someone lands on shows at once; only later ones ease in
+  const [landing, setLanding] = useState<string | null>(pathname);
+  if (landing && landing !== pathname) setLanding(null);
 
   const positions = useRef(new Map<string, number>());
 
@@ -54,7 +58,11 @@ const Content = ({ children, slider, pathname, onClose }: Props) => {
           positions.current.set(pathname, e.currentTarget.scrollTop)
         }
       >
-        <div key={pathname} className="page-enter">
+        <div
+          key={pathname}
+          className="page-enter"
+          data-landing={landing !== null || undefined}
+        >
           {children}
         </div>
       </div>

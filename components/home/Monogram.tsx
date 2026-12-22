@@ -6,7 +6,7 @@ const SIZE = 104; // drawing units; the logo is the middle 64, the rest is glow
 const R =
   "M30,20 h40 a20,20 0 0 1 0,40 h-10 l25,30 h-25 l-20,-30 h-10 v30 h-20 v-70 Z M30,34 h38 a6,6 0 0 1 0,12 h-38 Z";
 const LETTER = 0.42; // px per unit of the path above
-const LAYERS = 9; // slices that make up the letter's thickness
+const LAYERS = 7; // slices that make up the letter's thickness
 const SEGMENTS = 80;
 
 // A gyroscope: each ring flips around its own axis while a light runs along it
@@ -83,18 +83,37 @@ const Monogram = () => {
 
         const head = clock * run;
         const back = run > 0 ? -1 : 1;
-        for (let i = 0; i < SEGMENTS; i++) {
-          const from = point(head + (back * i * Math.PI * 2) / SEGMENTS);
-          const to = point(head + (back * (i + 1.02) * Math.PI * 2) / SEGMENTS);
+        const at = (i: number) =>
+          point(head + (back * i * Math.PI * 2) / SEGMENTS);
+        const points = Array.from({ length: SEGMENTS + 1 }, (_, i) => at(i));
+        const depthOf = (z: number) => 0.5 + z / (r || 1) / 2; // 0 far, 1 near
+
+        // The plain ring, in a few strokes that get brighter as it comes nearer
+        for (let band = front ? 2 : 0; band < (front ? 4 : 2); band++) {
+          const depth = (band + 0.5) / 4;
+          ctx.strokeStyle = `rgba(52, 211, 153, ${
+            (0.1 + depth * 0.22 + energy * 0.12) * open
+          })`;
+          ctx.lineWidth = 0.7 + depth * 0.5;
+          ctx.beginPath();
+          for (let i = 0; i < SEGMENTS; i++) {
+            const near = Math.floor(depthOf(points[i].z) * 4);
+            if (Math.min(Math.max(near, 0), 3) !== band) continue;
+            ctx.moveTo(points[i].x, points[i].y);
+            ctx.lineTo(points[i + 1].x, points[i + 1].y);
+          }
+          ctx.stroke();
+        }
+
+        // The streak behind the light
+        for (let i = 0; i < SEGMENTS * tail; i++) {
+          const from = points[i];
+          const to = points[i + 1];
           if (from.z >= 0 !== front) continue;
-          const depth = 0.5 + from.z / r / 2 || 0.5; // 0 far, 1 near
-          const light = Math.max(1 - i / SEGMENTS / tail, 0) ** 2;
+          const depth = depthOf(from.z);
+          const light = (1 - i / SEGMENTS / tail) ** 2;
           ctx.strokeStyle = `rgba(${52 + 160 * light}, ${211 + 40 * light}, ${153 + 80 * light}, ${
-            (0.1 +
-              depth * 0.22 +
-              energy * 0.12 +
-              light * (0.35 + depth * 0.5)) *
-            open
+            light * (0.45 + depth * 0.55) * open
           })`;
           ctx.lineWidth = 0.7 + depth * 0.5 + light * (0.5 + depth * 0.9);
           ctx.beginPath();
@@ -106,14 +125,16 @@ const Monogram = () => {
         const tip = point(head);
         tips[index] = tip;
         if (tip.z >= 0 === front) {
-          const near = 0.5 + tip.z / r / 2 || 0.5;
-          ctx.fillStyle = `rgba(236, 253, 245, ${(0.4 + near * 0.6) * open})`;
-          ctx.shadowColor = "#34d399";
-          ctx.shadowBlur = 8 * ratio;
-          ctx.beginPath();
-          ctx.arc(tip.x, tip.y, 1 + near * 1.1, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.shadowBlur = 0;
+          const near = depthOf(tip.z);
+          const dot = (size: number, color: string) => {
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.arc(tip.x, tip.y, (1 + near * 1.1) * size, 0, Math.PI * 2);
+            ctx.fill();
+          };
+          dot(2.6, `rgba(52, 211, 153, ${0.14 * open})`);
+          dot(1.7, `rgba(52, 211, 153, ${0.28 * open})`);
+          dot(1, `rgba(236, 253, 245, ${(0.4 + near * 0.6) * open})`);
         }
       });
     };

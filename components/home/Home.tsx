@@ -20,20 +20,20 @@ const Home = () => (
 
       <p
         className="rise mt-5 md:mt-8 text-sm xs:text-base md:text-xl text-gray-300"
-        style={{ animationDelay: "0.45s" }}
+        style={{ animationDelay: "0.1s" }}
       >
         A Software Engineer from Mumbai, India.
       </p>
       <p
         className="rise mt-2 md:mt-3 text-sm md:text-base text-emerald-400"
-        style={{ animationDelay: "0.52s" }}
+        style={{ animationDelay: "0.16s" }}
       >
         Open to full-time and freelance work.
       </p>
 
       <div
         className="rise mt-8 md:mt-10 flex gap-3 sm:gap-4"
-        style={{ animationDelay: "0.6s" }}
+        style={{ animationDelay: "0.22s" }}
       >
         <span data-shape className="flex">
           <AnimatedButton href="/projects" text="See projects" primary />

@@ -111,6 +111,7 @@ export default function ProjectsGrid() {
                 <div className="w-full h-full transition-transform duration-1000 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105">
                   <ProjectMedia
                     project={project}
+                    priority={index === 0}
                     sizes="(min-width: 768px) 460px, 100vw"
                   />
                 </div>

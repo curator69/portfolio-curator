@@ -1,85 +1,100 @@
+"use client";
+
 import Link from "next/link";
-import { useState, useEffect } from "react";
 
 interface AnimatedButtonProps {
-  href: string;
+  href?: string; // without one, it's a button: `onClick`, or else submit
+  onClick?: () => void;
   text: string;
-  show: boolean;
-  className?: string;
-  download?: string | boolean; // Prop to trigger download behavior
+  primary?: boolean;
+  download?: string;
+  newTab?: boolean;
+  disabled?: boolean;
 }
 
-const AnimatedButton: React.FC<AnimatedButtonProps> = ({
-  href,
-  text,
-  show,
-  className = "",
-  download,
-}) => {
-  const [isVisible, setIsVisible] = useState(false);
-  const [isHovered, setIsHovered] = useState(false);
-
-  useEffect(() => {
-    if (!show) {
-      setIsVisible(false);
+// Leans towards the cursor, and springs back when it leaves
+const magnet = {
+  style: {
+    transition:
+      "color 0.5s, background-color 0.5s, border-color 0.5s, translate 0.6s cubic-bezier(0.3, 1.9, 0.5, 1)",
+  },
+  onPointerMove: (e: React.PointerEvent<HTMLElement>) => {
+    if (
+      e.pointerType !== "mouse" ||
+      matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
       return;
-    }
-    const raf = requestAnimationFrame(() => setIsVisible(true));
-    return () => cancelAnimationFrame(raf);
-  }, [show]);
+    const el = e.currentTarget;
+    const x = e.nativeEvent.offsetX - el.offsetWidth / 2;
+    const y = e.nativeEvent.offsetY - el.offsetHeight / 2;
+    el.style.translate = `${x * 0.18}px ${y * 0.35}px`;
+  },
+  onPointerLeave: (e: React.PointerEvent<HTMLElement>) => {
+    e.currentTarget.style.translate = "";
+  },
+};
 
-  if (!show) return null;
+const AnimatedButton = ({
+  href,
+  onClick,
+  text,
+  primary = false,
+  download,
+  newTab,
+  disabled,
+}: AnimatedButtonProps) => {
+  const className = `group relative overflow-hidden rounded-full border px-5 py-2.5 text-sm md:text-base whitespace-nowrap disabled:opacity-60 disabled:cursor-wait aria-disabled:opacity-60 aria-disabled:cursor-wait focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-400 ${
+    primary
+      ? "border-emerald-400 bg-emerald-400 text-black"
+      : "border-white/25 text-white hover:border-emerald-400 hover:text-black"
+  }`;
 
-  // Shared styles and event handlers to keep the component DRY
-  const commonProps = {
-    className: `relative overflow-hidden transition-all duration-500 flex items-center justify-center ${isVisible ? "opacity-100" : "opacity-0"} ${className}`,
-    style: {
-      background: isHovered ? "rgba(255, 255, 255, 0.1)" : "transparent",
-      transform: isHovered ? "translateY(-3px)" : "translateY(0)",
-      boxShadow: isHovered ? "0 10px 20px rgba(0, 0, 0, 0.2)" : "none",
-    },
-    onMouseEnter: () => setIsHovered(true),
-    onMouseLeave: () => setIsHovered(false),
-  };
-
+  // The fill rises from below the button on hover
   const content = (
     <>
-      <span className="relative z-10">{text}</span>
       <span
-        className="absolute inset-0 z-0 overflow-hidden"
-        style={{
-          transform: isHovered ? "translateX(0)" : "translateX(-100%)",
-          transition: "transform 0.5s ease-out",
-          background:
-            "linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent)",
-          opacity: isHovered ? 1 : 0,
-        }}
+        className={`pointer-events-none absolute inset-0 translate-y-full rounded-[50%] transition-[transform,border-radius] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-y-0 group-hover:rounded-none ${
+          primary ? "bg-white" : "bg-emerald-400"
+        }`}
       />
-      <span
-        className="absolute inset-0 z-0"
-        style={{
-          boxShadow: isHovered
-            ? "0 0 15px 5px rgba(255, 255, 255, 0.3) inset"
-            : "none",
-          transition: "all 0.5s ease",
-          opacity: isHovered ? 1 : 0,
-        }}
-      />
+      <span className="relative pointer-events-none">{text}</span>
     </>
   );
 
-  // If download prop exists, use a standard <a> tag
-  if (download) {
+  if (!href)
     return (
-      <a href={href} download={download} {...commonProps}>
+      <button
+        type={onClick ? "button" : "submit"}
+        // Ignoring clicks instead of `disabled` keeps the keyboard's place
+        onClick={disabled ? undefined : onClick}
+        aria-disabled={(onClick && disabled) || undefined}
+        disabled={!onClick && disabled}
+        className={className}
+        {...magnet}
+      >
+        {content}
+      </button>
+    );
+
+  if (newTab)
+    return (
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener"
+        className={className}
+        {...magnet}
+      >
         {content}
       </a>
     );
-  }
 
-  // Otherwise, use Next.js Link for internal navigation
-  return (
-    <Link href={href} {...commonProps}>
+  return download ? (
+    <a href={href} download={download} className={className} {...magnet}>
+      {content}
+    </a>
+  ) : (
+    <Link href={href} className={className} {...magnet}>
       {content}
     </Link>
   );

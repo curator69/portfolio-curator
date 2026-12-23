@@ -1,135 +1,74 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
+import { email, socials } from "@/data/socials";
 import styles from "./Navigation.module.scss";
 import { OpenedBy, useSlider } from "@/store/useSlider";
 
 type Props = {
   openedBy: OpenedBy;
+  open: boolean;
 };
 
-const Navigation = ({ openedBy }: Props) => {
+const Navigation = ({ openedBy, open }: Props) => {
   const { setSlider } = useSlider();
+  const pathname = usePathname();
+  const ref = useRef<HTMLElement>(null);
+  const items = openedBy === "navigation" ? links : socialLinks;
 
-  const handleLinkClick = () => {
-    setSlider(null);
-  };
+  // The menu always sits behind the page; keep it out of the tab order when covered
+  useEffect(() => {
+    if (ref.current) ref.current.inert = !open;
+  }, [open]);
 
   return (
-    <div
-      className={`${styles.wrapper} ${
-        openedBy === "navigation" ? "justify-start" : "justify-end"
+    <nav
+      ref={ref}
+      onPointerMove={(e) => {
+        e.currentTarget.style.setProperty("--mx", `${e.clientX}px`);
+        e.currentTarget.style.setProperty("--my", `${e.clientY}px`);
+      }}
+      aria-label={openedBy === "navigation" ? "Main" : "Social links"}
+      className={`${styles.wrapper} ${open ? styles.open : ""} ${
+        openedBy === "navigation" ? styles.top : styles.bottom
       }`}
     >
-      {/* Animated particles background */}
-      <div className={styles.particles}>
-        {Array.from({ length: 20 }).map((_, i) => (
-          <div key={i} className={styles.particle}></div>
-        ))}
-      </div>
-
-      <NavigationLinks openedBy={openedBy} onLinkClick={handleLinkClick} />
-      <SocialLinks openedBy={openedBy} onLinkClick={handleLinkClick} />
-    </div>
-  );
-};
-
-export default Navigation;
-
-const NavigationLinks = ({
-  openedBy,
-  onLinkClick,
-}: {
-  openedBy: OpenedBy;
-  onLinkClick: () => void;
-}) => {
-  const pathname = usePathname();
-
-  if (openedBy === "socials") return null;
-
-  return (
-    <div className={styles.navigationLinksWrapper}>
-      {links.map((link, index) => {
-        const isActive =
-          pathname === link.href ||
-          (pathname.startsWith(link.href) && link.href !== "/");
+      {items.map((link, index) => {
+        const external = openedBy === "socials";
+        const active =
+          !external &&
+          (link.href === "/"
+            ? pathname === "/"
+            : pathname.startsWith(link.href));
 
         return (
           <Link
             href={link.href}
-            key={index}
-            className={`${styles.navLink} ${isActive ? styles.activeLink : ""}`}
-            onClick={onLinkClick}
+            key={link.href}
+            className={`${styles.link} ${active ? styles.active : ""}`}
+            style={{ "--i": index } as React.CSSProperties}
+            aria-current={active ? "page" : undefined}
+            onClick={() => setSlider(null)}
+            {...(external && {
+              target: "_blank",
+              rel: "noopener noreferrer",
+            })}
           >
             {link.name}
           </Link>
         );
       })}
-    </div>
+    </nav>
   );
 };
 
-const SocialLinks = ({
-  openedBy,
-  onLinkClick,
-}: {
-  openedBy: OpenedBy;
-  onLinkClick: () => void;
-}) => {
-  if (openedBy === "navigation") return null;
-
-  return (
-    <div className={styles.socialLinksWrapper}>
-      {socials.map((link, index) => (
-        <Link
-          href={link.href}
-          target="_blank"
-          rel="noopener noreferrer"
-          key={index}
-          className={styles.navLink}
-          onClick={onLinkClick}
-        >
-          {link.name}
-        </Link>
-      ))}
-    </div>
-  );
-};
+export default Navigation;
 
 const links = [
-  {
-    name: "Home",
-    href: "/",
-  },
-  {
-    name: "About",
-    href: "/about",
-  },
-  {
-    name: "Projects",
-    href: "/projects",
-  },
-  {
-    name: "Contact",
-    href: "/contact",
-  },
+  { name: "Home", href: "/" },
+  { name: "About", href: "/about" },
+  { name: "Projects", href: "/projects" },
+  { name: "Contact", href: "/contact" },
 ];
 
-const socials = [
-  {
-    name: "Github",
-    href: "https://github.com/curator69",
-  },
-  {
-    name: "LinkedIn",
-    href: "https://www.linkedin.com/in/rushikesh-k-3a3977153/",
-  },
-  {
-    name: "Twitter",
-    href: "https://x.com/curator142",
-  },
-  {
-    name: "Mail",
-    href: "mailto:rushikeshkhillari10@gmail.com",
-  },
-];
+const socialLinks = [...socials, { name: "Email", href: `mailto:${email}` }];

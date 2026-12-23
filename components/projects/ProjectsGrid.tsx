@@ -1,232 +1,171 @@
 "use client";
 
-import { projects } from "@/data/projects";
+import { featured, more } from "@/data/projects";
 import Link from "next/link";
-import { useState } from "react";
-import Image from "next/image";
+import { flushSync } from "react-dom";
+import AnimatedButton from "@/components/home/AnimatedButton";
+import { FilterName, filters, useFilter } from "@/store/useFilter";
+import Filter from "./Filter";
+import ProjectLinks from "./ProjectLinks";
+import ProjectMedia from "./ProjectMedia";
+import useStack, { PEEK } from "./useStack";
+
+// Tilts the picture towards the cursor and brings the "Open" label along
+const onCardMove = (e: React.PointerEvent<HTMLElement>) => {
+  if (
+    e.pointerType !== "mouse" ||
+    matchMedia("(prefers-reduced-motion: reduce)").matches
+  )
+    return;
+  const card = e.currentTarget;
+  const media = card.querySelector<HTMLElement>("[data-media]")!;
+  const box = card.getBoundingClientRect();
+  const x = e.clientX - box.left - media.offsetLeft;
+  const y = e.clientY - box.top - media.offsetTop;
+  const { offsetWidth: w, offsetHeight: h } = media;
+  const over = x > 0 && y > 0 && x < w && y < h;
+  card.toggleAttribute("data-over", over);
+  card.style.setProperty("--x", `${e.clientX - box.left}px`);
+  card.style.setProperty("--y", `${e.clientY - box.top}px`);
+  media.style.transform = over
+    ? `perspective(900px) rotateX(${(0.5 - y / h) * 10}deg) rotateY(${(x / w - 0.5) * 12}deg)`
+    : "";
+};
+
+const onCardLeave = (e: React.PointerEvent<HTMLElement>) => {
+  e.currentTarget.removeAttribute("data-over");
+  e.currentTarget.querySelector<HTMLElement>("[data-media]")!.style.transform =
+    "";
+};
 
 export default function ProjectsGrid() {
-  const [selectedType, setSelectedType] = useState<
-    "All" | "Professional" | "Personal"
-  >("All");
+  const { selected, setSelected } = useFilter();
+  const stack = useStack(selected);
+  const shown = (project: { type: string }) =>
+    selected === "All" || project.type === selected;
 
-  const filteredProjects =
-    selectedType === "All"
-      ? projects
-      : projects.filter((project) => project.type === selectedType);
+  // The browser animates each card from its old place to its new one.
+  // Where that isn't supported, the list just updates.
+  const select = (filter: FilterName) => {
+    if (!("startViewTransition" in document)) return setSelected(filter);
+    const root = document.documentElement;
+    root.setAttribute("data-filtering", "");
+    document
+      .startViewTransition(() => flushSync(() => setSelected(filter)))
+      .finished.finally(() => root.removeAttribute("data-filtering"));
+  };
 
   return (
-    <>
-      <div className="flex flex-wrap justify-center gap-2 sm:gap-4 mb-12 relative p-2 rounded-xl">
-        <div className="absolute inset-0 bg-gray-900/50 backdrop-blur-sm rounded-xl -z-10"></div>
-        <div className="absolute inset-0 border border-gray-700 rounded-xl -z-10"></div>
+    <div className="max-w-5xl mx-auto pb-24">
+      <Filter options={filters} selected={selected} onSelect={select} />
 
-        {["All", "Professional", "Personal"].map((type) => (
-          <button
-            key={type}
-            aria-pressed={selectedType === type}
-            className={`
-        px-3 sm:px-4 md:px-6 py-2 md:py-3 rounded-lg font-medium relative overflow-hidden group
-        ${
-          selectedType === type
-            ? "text-black"
-            : "text-white hover:text-emerald-300"
-        }
-        text-sm sm:text-base
-      `}
-            onClick={() =>
-              setSelectedType(type as "All" | "Professional" | "Personal")
+      <div ref={stack} className="grid grid-cols-1 gap-5 md:gap-8">
+        {featured.filter(shown).map((project, index) => (
+          <div
+            key={project.slug}
+            data-card
+            data-project={project.slug}
+            // Only where a whole card fits on screen
+            className="top-[var(--top)] [@media(min-height:680px)]:sticky"
+            style={
+              {
+                viewTransitionName: `project-${project.slug}`,
+                "--top": `${72 + index * PEEK}px`,
+              } as React.CSSProperties
             }
           >
-            {selectedType === type && (
-              <span className="absolute inset-0 bg-gradient-to-r from-emerald-400 to-teal-500"></span>
-            )}
-            <span
-              className={`relative z-10 ${selectedType === type ? "" : "group-hover:scale-110 transition-transform duration-300"}`}
+            <article
+              onPointerMove={onCardMove}
+              onPointerLeave={onCardLeave}
+              className="scroll-rise group relative origin-top grid md:grid-cols-2 gap-6 md:gap-10 items-center rounded-2xl border border-white/15 bg-[#040a08] p-5 sm:p-7 md:p-9 transition-colors duration-700 hover:border-emerald-400/60 focus-within:border-emerald-400/60"
             >
-              {type}
-            </span>
-            {selectedType !== type && (
-              <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-0 h-0.5 bg-emerald-400 group-hover:w-full transition-all duration-300"></span>
-            )}
-          </button>
-        ))}
-      </div>
-
-      <div className="space-y-12 sm:space-y-16 md:space-y-24 max-w-5xl mx-auto">
-        {filteredProjects.map((project, index) => (
-          <div key={index} className="relative group">
-            {/* Project card */}
-            <div
-              className={`
-              relative border border-gray-800 rounded-lg overflow-hidden
-              transition-all duration-500 ease-out
-              group-hover:-translate-y-2 group-hover:transform-gpu
-              ${project.in_progress ? "border-amber-700" : ""}
-            `}
-            >
-              {/* In Progress Badge */}
-              {project.in_progress && (
-                <div className="absolute top-4 right-4 sm:top-6 sm:right-6 md:top-8 md:right-8 z-10">
-                  <div className="flex items-center gap-1.5 bg-amber-900/70 backdrop-blur-sm px-2.5 py-1 rounded-full border border-amber-600">
-                    <span className="relative flex h-2.5 w-2.5">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
-                      <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500"></span>
-                    </span>
-                    <span className="text-amber-300 text-xs font-medium">
-                      In Progress
-                    </span>
-                  </div>
-                </div>
-              )}
-
-              {/* Project content */}
-              <div className="p-4 sm:p-6 md:p-8 lg:p-10">
-                <div className="flex flex-col md:flex-row gap-4 sm:gap-6 md:gap-8">
-                  {/* Left side - Project info */}
-                  <div className="flex-1">
-                    <h2 className="text-xl sm:text-2xl md:text-3xl font-bold mb-2 sm:mb-3 md:mb-4 text-emerald-400">
-                      {project.name}
-                    </h2>
-
-                    <p className="text-sm sm:text-base md:text-lg text-gray-300 mb-3 sm:mb-4 md:mb-6">
-                      {project.description}
-                    </p>
-
-                    {/* Technologies */}
-                    {project.technologies && (
-                      <div className="mb-4 sm:mb-6 md:mb-8">
-                        <div className="flex flex-wrap gap-1.5 sm:gap-2">
-                          {project.technologies.map((tech, techIndex) => (
-                            <span
-                              key={techIndex}
-                              className="px-2 sm:px-3 py-0.5 sm:py-1 bg-gray-800 text-gray-300 text-xs sm:text-sm rounded-full"
-                            >
-                              {tech}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Links */}
-                    <div className="flex gap-3 sm:gap-4 mt-auto">
-                      {project.demo_link && (
-                        <Link
-                          href={project.demo_link}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="group relative px-3 sm:px-4 md:px-6 py-1.5 sm:py-2 overflow-hidden rounded-lg bg-transparent text-xs sm:text-sm md:text-base"
-                        >
-                          <span className="absolute inset-0 w-full h-full transition-all duration-300 ease-out bg-gradient-to-r from-emerald-600 to-emerald-400 group-hover:opacity-100 opacity-70"></span>
-                          <span className="relative text-black font-medium">
-                            Live Demo
-                          </span>
-                        </Link>
-                      )}
-
-                      {project.code_link && (
-                        <Link
-                          href={project.code_link}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="group relative px-3 sm:px-4 md:px-6 py-1.5 sm:py-2 overflow-hidden rounded-lg border border-gray-700 text-xs sm:text-sm md:text-base"
-                        >
-                          <span className="absolute inset-0 w-0 bg-gray-800 transition-all duration-300 ease-out group-hover:w-full"></span>
-                          <span className="relative text-white font-medium">
-                            View Code
-                          </span>
-                        </Link>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Right side - Project image if available */}
-                  {project.image && (
-                    <div className="w-full md:w-2/5 relative h-[150px] sm:h-[175px] md:h-[200px] lg:h-auto rounded-lg overflow-hidden">
-                      <Image
-                        src={project.image}
-                        alt={`Screenshot of ${project.name}`}
-                        className="object-contain"
-                        sizes="(min-width: 768px) 40vw, 100vw"
-                        fill
-                      />
-                    </div>
-                  )}
-                </div>
+              <div>
+                <h2 className="text-xl sm:text-2xl md:text-3xl font-bold transition-colors duration-500 group-hover:text-emerald-400">
+                  {/* Stretched over the whole card */}
+                  <Link
+                    href={`/projects/${project.slug}`}
+                    data-morph={project.slug}
+                    className="outline-none group-data-[over]:cursor-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-emerald-400"
+                  >
+                    {project.name}
+                  </Link>
+                </h2>
+                <p className="mt-2 text-sm text-gray-400">
+                  {project.company
+                    ? `${project.role} at ${project.company}`
+                    : project.role}
+                </p>
+                <p className="mt-4 text-sm md:text-base text-gray-300 leading-relaxed">
+                  {project.description}
+                </p>
+                <ProjectLinks {...project} className="relative w-fit mt-6" />
               </div>
 
-              {/* Animated border */}
               <div
-                className={`absolute bottom-0 left-0 w-0 group-hover:w-full h-0.5 sm:h-1 transition-all duration-700 ease-in-out ${project.in_progress ? "bg-amber-500" : "bg-emerald-400"}`}
-              ></div>
-            </div>
-
-            {/* Project number */}
-            <div className="absolute -left-2 sm:-left-3 md:-left-4 -top-6 sm:-top-8 md:-top-10 text-4xl sm:text-6xl md:text-8xl font-bold text-gray-800 opacity-50 select-none">
-              {(index + 1).toString().padStart(2, "0")}
-            </div>
+                data-media
+                // Tilting lifts it above the card's link, so let clicks through
+                className="pointer-events-none order-first md:order-none aspect-[800/427] overflow-hidden rounded-xl transition-transform duration-500 ease-out"
+              >
+                <div className="w-full h-full transition-transform duration-1000 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105">
+                  <ProjectMedia
+                    project={project}
+                    priority={index === 0}
+                    sizes="(min-width: 768px) 460px, 100vw"
+                  />
+                </div>
+              </div>
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute left-0 top-0 transition-transform duration-300 ease-out"
+                style={{ transform: "translate(var(--x, 0), var(--y, 0))" }}
+              >
+                <span className="absolute grid place-items-center w-20 h-20 -left-10 -top-10 rounded-full bg-emerald-400 text-black text-sm scale-0 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[over]:scale-100">
+                  Open
+                </span>
+              </span>
+            </article>
           </div>
         ))}
       </div>
 
-      {/* View More on GitHub button */}
-      {["All", "Personal"].includes(selectedType) && (
-        <div className="mt-16 mb-8 sm:mt-20 md:mt-24 flex justify-center">
-          <Link
-            href="https://github.com/curator69"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="group relative overflow-hidden rounded-lg px-6 py-3 bg-transparent border border-emerald-500 hover:bg-emerald-500/10 transition-all duration-300"
-            onMouseEnter={(e) => {
-              const target = e.currentTarget;
-              target.querySelector(".btn-glow")?.classList.add("animate-pulse");
-            }}
-            onMouseLeave={(e) => {
-              const target = e.currentTarget;
-              target
-                .querySelector(".btn-glow")
-                ?.classList.remove("animate-pulse");
-            }}
+      <h2
+        data-card
+        className="mt-16 md:mt-24 mb-4 text-2xl md:text-3xl font-bold"
+        style={{ viewTransitionName: "more-title" }}
+      >
+        More projects
+      </h2>
+      <ul>
+        {more.filter(shown).map((project, index) => (
+          <li
+            key={project.name}
+            data-card
+            style={{ viewTransitionName: `more-${index}-${project.type}` }}
+            className="grid gap-x-8 gap-y-3 border-t border-white/15 py-6 md:grid-cols-[220px_1fr_220px] md:items-baseline"
           >
-            <span className="btn-glow absolute inset-0 bg-emerald-500/20 blur-xl opacity-0 group-hover:opacity-100 transition-opacity duration-500"></span>
-            <span className="relative flex items-center gap-2 text-emerald-400 group-hover:text-emerald-300 font-medium">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="group-hover:rotate-12 transition-transform duration-300"
-                aria-hidden="true"
-              >
-                <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path>
-              </svg>
-              View More Projects on GitHub
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="group-hover:translate-x-1 transition-transform duration-300"
-                aria-hidden="true"
-              >
-                <line x1="5" y1="12" x2="19" y2="12"></line>
-                <polyline points="12 5 19 12 12 19"></polyline>
-              </svg>
-            </span>
-          </Link>
+            <h3 className="text-lg font-bold">{project.name}</h3>
+            <div>
+              <p className="text-sm md:text-base text-gray-300 leading-relaxed">
+                {project.description}
+              </p>
+              <p className="mt-2 text-sm text-gray-400">
+                {project.technologies.join(", ")}
+              </p>
+            </div>
+            <ProjectLinks {...project} className="md:justify-end" />
+          </li>
+        ))}
+      </ul>
+
+      {selected !== "Professional" && (
+        <div className="mt-14 flex justify-center">
+          <AnimatedButton
+            href="https://github.com/curator69"
+            newTab
+            text="More on GitHub"
+          />
         </div>
       )}
-    </>
+    </div>
   );
 }

@@ -1,41 +1,72 @@
 import { StaticImageData } from "next/image";
-import oldPortfolio from "../public/images/old-portfolio.webp";
-import aiDiscussion from "../public/images/ai-discussion.png";
 import xcamper from "../public/images/xcamper.webp";
 import neckermann from "../public/images/neckermann.webp";
 
+type ProjectType = "Professional" | "Personal";
+
 type Project = {
   name: string;
-  image?: StaticImageData;
   description: string;
   technologies: string[];
   code_link?: string;
   demo_link?: string;
-  in_progress?: boolean;
-  type?: "Professional" | "Personal";
+  type: ProjectType;
 };
 
-export const projects: Project[] = [
+// Featured projects get a large card and their own page at /projects/<slug>.
+// The slug must be the name in lower case with dashes: the page transition
+// matches the two.
+export type FeaturedProject = Project & {
+  slug: string;
+  visual: StaticImageData | "samyati" | "ticketing" | "greenlight"; // screenshot or diagram
+  role: string;
+  company?: string;
+  date?: string;
+  built: string[];
+};
+
+export const featured: FeaturedProject[] = [
   {
+    slug: "xcamper",
     name: "xCamper",
-    image: xcamper,
+    visual: xcamper,
     description:
-      "XCamper is a platform for sharing camping vehicles, allowing owners to earn extra income while enabling more people to experience the joy of camping and outdoor adventures. The platform promotes sustainable consumption by utilizing idle vehicles and making camping more accessible to everyone.",
+      "A rental platform for camper vans. Owners earn from vehicles they aren't using, and travellers book them for a trip.",
+    role: "Frontend Engineer",
+    company: "Schbang",
+    date: "2024",
+    built: [
+      "Delivered the platform's Next.js frontend, with Google Maps integration and Jotai for state.",
+      "Built more than 20 reusable components, and raised the Lighthouse performance score from about 65 to about 90.",
+      "Built real-time chat between travellers and hosts using WebSockets.",
+      "Connected a headless CMS so the content team can publish without a developer, which saves about 10 requests a month.",
+    ],
     technologies: [
       "Next.js",
       "TypeScript",
       "Tailwind CSS",
       "PostgreSQL",
       "WebSockets",
+      "Google Maps API",
+      "Jotai",
     ],
     demo_link: "https://xcamper.com/about",
     type: "Professional",
   },
   {
+    slug: "neckermann",
     name: "Neckermann",
-    image: neckermann,
+    visual: neckermann,
     description:
-      "A comprehensive travel booking platform enabling seamless hotel reservations, flight bookings, and customizable vacation packages, featuring an intuitive seat selection system for optimal travel experience and convenience",
+      "A UK travel site for booking hotels, flights and holiday packages.",
+    role: "Frontend Developer",
+    company: "WeAssemble",
+    date: "2022 to 2024",
+    built: [
+      "Led the frontend from start to finish in Next.js, TypeScript and Tailwind CSS.",
+      "Built secure sign-in and real-time availability for flights and hotels.",
+      "Built the seat selection step, so travellers can choose where they sit while booking.",
+    ],
     technologies: [
       "Next.js",
       "TypeScript",
@@ -48,98 +79,124 @@ export const projects: Project[] = [
     type: "Professional",
   },
   {
-    name: "Roamy",
+    slug: "samyati",
+    name: "Samyati",
+    visual: "samyati",
     description:
-      "An immersive event booking platform that puts the power in your hands. From electrifying concerts to adrenaline-pumping sports events, discover, book, and create unforgettable experiences. Take control with customizable event creation tools and smart sharing features that let you decide who gets exclusive access to your events.",
-    technologies: [
-      "Next.js",
-      "TypeScript",
-      "Tailwind CSS",
-      "PostgreSQL",
-      "WebSockets",
+      "A navigation app for road trips. It finds fuel, charging and rest stops along the route itself, not just near where you are.",
+    role: "Personal project",
+    built: [
+      "Built a search that follows the route, puts up to 25 stops in order, and warns about long gaps without fuel or charging. EV drivers can filter by power and connector.",
+      "Built navigation that knows which stops you've passed or skipped, reroutes around what's left, and decides which voice prompt matters most.",
+      "Kept Google Maps costs down by loading place details only when tapped, and refreshing arrival times only while moving.",
     ],
-    type: "Professional",
+    technologies: [
+      "React Native",
+      "TypeScript",
+      "Google Maps Platform",
+      "Turf.js",
+    ],
+    type: "Personal",
   },
+  {
+    slug: "ticketing",
+    name: "Ticketing",
+    visual: "ticketing",
+    description:
+      "An app for buying and selling event tickets, split into small services that each do one job and talk to each other through events.",
+    role: "Personal project",
+    built: [
+      "Split the app into auth, tickets, orders, payments and expiration services, each with its own data store and deployment.",
+      "Connected tickets, orders, payments and expiration through NATS events instead of direct calls. An unpaid order expires on its own through a Redis queue.",
+      "Took payments with Stripe and built the storefront in Next.js.",
+      "Set up Kubernetes to run everything, and GitHub Actions to test the auth service on every pull request.",
+    ],
+    technologies: [
+      "TypeScript",
+      "Node.js",
+      "Express",
+      "MongoDB",
+      "Redis",
+      "NATS",
+      "Stripe",
+      "Next.js",
+      "Docker",
+      "Kubernetes",
+    ],
+    code_link: "https://github.com/curator69/ticketing",
+    type: "Personal",
+  },
+  {
+    slug: "greenlight-api",
+    name: "Greenlight API",
+    visual: "greenlight",
+    description:
+      "A JSON API for movie data, written in Go. It covers what a real API needs around its endpoints: accounts, permissions and limits.",
+    role: "Personal project",
+    built: [
+      "Built endpoints to list, add, update and delete movies, with filtering, sorting and pages.",
+      "Added sign-up with email activation, token login, and separate read and write permissions.",
+      "Added rate limiting, CORS, crash recovery and live metrics as middleware around every request.",
+      "Managed the PostgreSQL schema with versioned migrations.",
+    ],
+    technologies: ["Go", "PostgreSQL"],
+    code_link: "https://github.com/curator69/greenlight-api",
+    type: "Personal",
+  },
+];
+
+export const more: Project[] = [
   {
     name: "Mapp",
     description:
-      "A sophisticated mapping solution for construction enterprises that revolutionizes site management by integrating geospatial visualization with comprehensive documentation. Features an innovative timeline slider that brings construction projects to life across the cityscape, offering real-time insights into site locations, operational schedules, and project documentation in an intuitive, interactive interface.",
-    technologies: ["Next.js", "TypeScript", "Tailwind CSS", "MongDB", "NestJs"],
+      "A map for construction companies, with a timeline slider that shows sites, schedules and documents across the city.",
+    technologies: ["Next.js", "TypeScript", "MongoDB", "NestJS"],
     type: "Professional",
+  },
+  {
+    name: "Roamy",
+    description:
+      "An event booking platform for concerts and sports, where people can also create events and choose who gets access.",
+    technologies: ["Next.js", "TypeScript", "PostgreSQL", "WebSockets"],
+    type: "Professional",
+  },
+  {
+    name: "AI Discussion",
+    description:
+      "Pick a topic and two AI models, then watch them debate it. In progress.",
+    technologies: ["Next.js", "Node.js", "OpenAI"],
+    type: "Personal",
   },
   {
     name: "Snippetbox",
     description:
-      "Snippetbox is a web application built in Go that allows users to paste, share, and view text snippets — similar to services like Pastebin or GitHub Gists. It is designed with simplicity, security, and scalability in mind, leveraging Go's performance and MySQL for data storage.",
-    technologies: ["Go", "MySQL", "HTML", "CSS", "JavaScript"],
+      "A web app for saving and sharing text snippets, with accounts and tests.",
+    technologies: ["Go", "MySQL"],
     code_link: "https://github.com/curator69/snippetbox",
-    type: "Personal",
-  },
-  {
-    name: "Greenlight API",
-    description:
-      "Greenlight API is a JSON-based RESTful API for managing movie information, inspired by the Open Movie Database API. This project is built with Go and uses PostgreSQL as the database for storing movie details, user authentication, and more.",
-    technologies: ["Go", "PostgreSQL", "HTML", "CSS", "JavaScript", "Docker"],
-    code_link: "https://github.com/curator69/greenlight-api",
-    type: "Personal",
-  },
-  {
-    name: "React recursion file tree example",
-    description:
-      "This is a simple React application that demonstrates how to create a recursive file tree structure using React and Tailwind CSS. It's a great starting point for anyone looking to learn how to build a file tree in React.",
-    technologies: ["React", "Tailwind CSS"],
-    code_link: "https://github.com/curator69/react-recursion-file-tree-example",
-    demo_link: "https://react-recursion-file-tree-example.vercel.app/",
     type: "Personal",
   },
   {
     name: "RSS aggregator",
     description:
-      "An RSS aggregator is a web application that collects and displays content from various RSS feeds in one place. This project is built with React and Tailwind CSS, and it allows users to subscribe to multiple RSS feeds and view the latest articles from each feed.",
-    technologies: [
-      "Golang",
-      "Chi",
-      "sql",
-      "React",
-      "Tailwind CSS",
-      "Docker",
-      "Kubernetes",
-    ],
+      "A backend that follows RSS feeds for each user and collects new posts in the background.",
+    technologies: ["Go", "Chi", "PostgreSQL"],
     code_link: "https://github.com/curator69/rssagg",
     type: "Personal",
   },
   {
-    name: "Ticketing",
+    name: "React file tree",
     description:
-      "A ticketing system built with Golang and Chi. It allows users to create, view, and manage tickets. It also includes authentication and authorization features.",
-    technologies: ["Golang", "Chi", "postgresql"],
-    code_link: "https://github.com/curator69/ticketing",
+      "A small example of building a nested file tree with recursion.",
+    technologies: ["React", "TypeScript", "Tailwind CSS"],
+    code_link: "https://github.com/curator69/react-recursion-file-tree-example",
+    demo_link: "https://react-recursion-file-tree-example.vercel.app/",
     type: "Personal",
   },
   {
-    name: "AI Discussion",
-    image: aiDiscussion,
-    description:
-      "The AI Discussion Arena is a dynamic platform where users can spark intellectual debates by selecting two AI models (like GPT-4, Claude 2, PaLM 2, or Llama 2) to engage in real-time discussions on user-chosen topics, featuring a sleek interface with dark/light themes, profile management, and an immersive chat experience that showcases AI-to-AI interactions on complex subjects ranging from consciousness to cryptocurrency.",
-    technologies: ["Next.js", "Tailwind CSS", "Node.js", "OpenAI"],
-    code_link: "https://github.com/curator69/ai-discussion-frontend",
-    type: "Personal",
-    in_progress: true,
-  },
-  {
-    name: "Old Portfolio",
-    image: oldPortfolio,
-    description:
-      "My old portfolio website built with React and Tailwind CSS. It showcases my skills, projects, and experience.",
-    technologies: [
-      "Next.js",
-      "TypeScript",
-      "Tailwind CSS",
-      "React Three Fiber",
-      "Three.js",
-    ],
+    name: "Old portfolio",
+    description: "My previous site, built around 3D scenes.",
+    technologies: ["React Three Fiber", "Three.js", "Tailwind CSS"],
     code_link: "https://github.com/curator69/portfolioV2",
-    demo_link: "https://portfolio-v2-curator69.vercel.app/",
     type: "Personal",
   },
 ];

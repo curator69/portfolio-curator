@@ -1,39 +1,80 @@
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Slider } from "@/store/useSlider";
+import Backdrop from "./Backdrop";
+import usePageThrow from "./usePageThrow";
 import styles from "./Content.module.scss";
-import { useRef } from "react";
 
 type Props = {
   children: React.ReactNode;
   slider: Slider;
+  pathname: string;
+  onClose: () => void;
 };
 
-const Content = ({ children, slider }: Props) => {
-  const contentRef = useRef<HTMLDivElement>(null);
+// Set before a navigation that should return to the page's last position
+export const scrollMemory = { restore: false };
 
+const Content = ({ children, slider, pathname, onClose }: Props) => {
+  const slabRef = usePageThrow();
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  // The page someone lands on shows at once; only later ones ease in
+  const [landing, setLanding] = useState<string | null>(pathname);
+  if (landing && landing !== pathname) setLanding(null);
+
+  const positions = useRef(new Map<string, number>());
+
+  useEffect(() => {
+    const onPop = () => {
+      scrollMemory.restore = true;
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
+  // This div scrolls instead of the window, so Next can't handle it for us:
+  // new pages start at the top, going back returns to where you were
+  useLayoutEffect(() => {
+    const top = scrollMemory.restore ? positions.current.get(pathname) : 0;
+    scrollMemory.restore = false;
+    scrollRef.current?.scrollTo({ top: top ?? 0, behavior: "instant" });
+  }, [pathname]);
+
+  useEffect(() => {
+    if (scrollRef.current) scrollRef.current.inert = slider !== null;
+  }, [slider]);
 
   return (
     <div
-      className={styles.mainWrapper}
-      style={{
-        top: !slider ? 0 : slider === "navigation" ? "50px" : "-50px",
-        right: slider ? "200px" : 0,
-        borderTopRightRadius: !slider
-          ? 0
-          : slider === "navigation"
-            ? "50px"
-            : "0px",
-        borderBottomRightRadius: !slider
-          ? 0
-          : slider === "socials"
-            ? "50px"
-            : "0px",
-        backgroundColor: "black", // Ensure background color is set
-        overflow: "hidden", // Hide the overflow including scrollbar
-      }}
+      ref={slabRef}
+      className={`${styles.slab} ${slider ? styles[slider] : ""}`}
     >
-      <div ref={contentRef} className={styles.contentInner}>
-        {children}
+      <Backdrop pathname={pathname} />
+      <div
+        ref={scrollRef}
+        data-scroller
+        className={styles.scroll}
+        onScroll={(e) =>
+          positions.current.set(pathname, e.currentTarget.scrollTop)
+        }
+      >
+        <div
+          key={pathname}
+          className="page-enter"
+          data-landing={landing !== null || undefined}
+        >
+          {children}
+        </div>
       </div>
+      {slider && (
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-label="Close menu"
+          className={styles.close}
+          onClick={onClose}
+        />
+      )}
     </div>
   );
 };

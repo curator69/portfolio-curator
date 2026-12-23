@@ -1,18 +1,24 @@
 import "./globals.css";
-import { GeistMono } from "geist/font/mono";
-import { Metadata } from "next";
-import { defaultMetadata } from "@/metadata";
+import { Geist_Mono } from "next/font/google";
+import { pageMetadata } from "@/metadata";
 import ClientLayout from "@/components/home/client-layout";
+
+const geistMono = Geist_Mono({ subsets: ["latin"] });
 
 type Props = {
   children: React.ReactNode;
 };
 
-export const metadata: Metadata = defaultMetadata;
+export const metadata = pageMetadata({
+  title: "Rushikesh | Software Engineer",
+  description:
+    "Portfolio of Rushikesh, a Software Engineer from Mumbai who builds with React, Next.js, TypeScript and Node.js.",
+  path: "/",
+});
 
 export default function RootLayout({ children }: Props) {
   return (
-    <html lang="en" className={GeistMono.className}>
+    <html lang="en" className={geistMono.className}>
       <body>
         <ClientLayout>{children}</ClientLayout>
       </body>

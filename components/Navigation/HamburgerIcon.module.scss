@@ -1,0 +1,95 @@
+.button {
+  position: fixed;
+  top: 1.5rem;
+  right: 1.5rem;
+  z-index: 30;
+  width: 48px;
+  height: 48px;
+  view-transition-name: menu-button;
+  transition:
+    opacity 0.4s ease,
+    visibility 0.4s;
+
+  /* On phones text scrolls right under it, so it gets the corner button's look */
+  @media (max-width: 767px) {
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 50%;
+      background: #0b0f0e;
+      transition: opacity 0.4s ease;
+    }
+
+    &.open::before {
+      opacity: 0;
+    }
+  }
+
+  span {
+    position: absolute;
+    top: 23px;
+    right: 8px;
+    width: 32px;
+    height: 2px;
+    border-radius: 2px;
+    background: #fff;
+    transform-origin: 100% 50%;
+    transition:
+      transform 0.7s var(--ease),
+      opacity 0.3s ease,
+      background-color 0.3s ease;
+  }
+
+  span:nth-child(1) {
+    transform: translateY(-10px) scaleX(0.5);
+  }
+
+  span:nth-child(3) {
+    transform: translateY(10px) scaleX(0.75);
+  }
+
+  &:hover span {
+    background: #34d399;
+  }
+
+  &:hover:not(.open) span:nth-child(1) {
+    transform: translateY(-10px);
+  }
+
+  &:hover:not(.open) span:nth-child(3) {
+    transform: translateY(10px);
+  }
+
+  &:focus-visible {
+    outline: 2px solid #34d399;
+    border-radius: 12px;
+
+    @media (max-width: 767px) {
+      border-radius: 50%;
+    }
+  }
+}
+
+.open span {
+  transform-origin: 50% 50%;
+}
+
+.open span:nth-child(1) {
+  transform: rotate(45deg);
+}
+
+.open span:nth-child(2) {
+  opacity: 0;
+  transform: scaleX(0);
+}
+
+.open span:nth-child(3) {
+  transform: rotate(-45deg);
+}
+
+.hidden {
+  opacity: 0;
+  visibility: hidden;
+}

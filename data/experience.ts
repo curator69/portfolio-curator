@@ -21,7 +21,7 @@ export const data: Experience[] = [
     company_url: "https://www.xcitium.com/",
     icon: xcitium,
     iconBg: "white",
-    date: "April 2026 - Present",
+    date: "April 2026 - Nov 2026",
     points: [
       "Built an internal malware-monitoring portal in React and TypeScript that lets analysts search, filter, and flag 10K+ samples daily, cutting manual triage time by ~35%.",
       "Developed 15+ reusable dashboard components for real-time threat visibility, reducing new-screen build time from ~3 days to under 1.",
@@ -33,7 +33,7 @@ export const data: Experience[] = [
   {
     title: "Software Engineer",
     company_name: "Apex Tigre",
-    company_url: "https://www.apexgroup.com/",
+    company_url: "https://www.apexgroup.com/technology-platforms/apex-tigre/",
     icon: apexTigre,
     iconBg: "white",
     date: "Feb 2025 - March 2026",

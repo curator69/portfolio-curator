@@ -4,152 +4,123 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { data } from "@/data/experience";
-import DownloadResumeBtn from "./DownloadResumeBtn";
+import ResumeButtons from "./ResumeButtons";
+
+const ease = "ease-[cubic-bezier(0.22,1,0.36,1)]";
 
 const Experience = () => {
-  // State to track which accordion items are open
-  const [openItems, setOpenItems] = useState<number[]>([]);
-
-  // Toggle accordion item
-  const toggleItem = (index: number) => {
-    setOpenItems((prev) =>
-      prev.includes(index)
-        ? prev.filter((item) => item !== index)
-        : [...prev, index]
-    );
-  };
+  const [open, setOpen] = useState<number | null>(0);
 
   return (
-    <>
-      <div className="flex items-center justify-between mb-6 sm:mb-8 md:mb-10">
-        <h2 className="text-2xl sm:text-2xl md:text-3xl font-bold bg-gradient-to-r from-gray-500 via-white to-gray-500 bg-clip-text text-transparent">
-          Experience
-        </h2>
-
-        <DownloadResumeBtn />
+    <section>
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-6 md:mb-8">
+        <h2 className="text-2xl md:text-3xl font-bold">Experience</h2>
+        <ResumeButtons />
       </div>
 
-      <div className="space-y-4 sm:space-y-6 md:space-y-8">
-        {data.map((experience, index) => (
-          <div
-            key={index}
-            className="group relative border border-gray-800 rounded-lg transition-all duration-500 overflow-hidden hover:border-emerald-500 hover:shadow-[0_0_15px_rgba(16,185,129,0.3)] hover:-translate-y-1"
-          >
-            {/* Timeline connector */}
-            {index < data.length - 1 && (
-              <div className="absolute left-[25px] sm:left-14 md:left-16 top-full w-0.5 h-4 sm:h-6 md:h-8 bg-gradient-to-b from-gray-600 to-transparent"></div>
-            )}
+      <div className="job-list relative border-b border-white/15">
+        {/* Draws itself down through the logos while scrolling */}
+        <span
+          aria-hidden="true"
+          className="job-line absolute inset-y-0 left-[21px] md:left-[27px] w-0.5 origin-top bg-emerald-400"
+        />
+        {data.map((experience, index) => {
+          const isOpen = open === index;
 
-            {/* Accordion header row. The toggle is a full-row button underneath
-                the content (stretched-button pattern) so the company Link can
-                sit on top as an independently clickable element without being
-                nested inside a <button>, which is invalid HTML. */}
-            <div className="relative">
-              <button
-                type="button"
-                aria-expanded={openItems.includes(index)}
-                aria-label={`${openItems.includes(index) ? "Collapse" : "Expand"} details for ${experience.title} at ${experience.company_name}`}
-                className="absolute inset-0 w-full h-full z-0 cursor-pointer bg-transparent border-0"
-                onClick={() => toggleItem(index)}
-              />
-
-              <div className="w-full p-4 sm:p-5 md:p-6 flex items-start gap-3 sm:gap-4 md:gap-6 relative z-10 pointer-events-none">
-                {/* Company logo */}
-                <div className="flex-shrink-0">
-                  <div
-                    className="relative w-12 h-12 sm:w-16 sm:h-16 md:w-20 md:h-20 rounded-full overflow-hidden border-2 border-gray-700 flex items-center justify-center transition-all duration-500 group-hover:border-emerald-500 group-hover:scale-110"
-                    style={{ background: experience.iconBg }}
-                  >
-                    <Image
-                      src={experience.icon}
-                      alt={experience.company_name}
-                      width={70}
-                      height={70}
-                      className="object-contain w-full h-full transition-transform duration-500 group-hover:scale-110"
-                    />
-                  </div>
-                </div>
-
-                {/* Basic experience details */}
-                <div className="flex-grow flex flex-col gap-1 sm:gap-1.5 md:gap-2">
-                  <h3 className="text-lg sm:text-xl md:text-2xl font-bold transition-colors duration-300 group-hover:text-emerald-400">
-                    {experience.title}
-                  </h3>
-                  {experience.company_url ? (
-                    <Link
-                      href={experience.company_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="relative z-20 pointer-events-auto text-emerald-400 hover:underline underline-offset-2 block w-fit text-sm sm:text-base md:text-base"
-                    >
-                      {experience.company_name}
-                    </Link>
-                  ) : (
-                    <span className="text-emerald-400 block w-fit text-sm sm:text-base md:text-base">
-                      {experience.company_name}
-                    </span>
-                  )}
-                  <p className="text-xs sm:text-sm md:text-base text-gray-400">
-                    {experience.date}
-                  </p>
-                </div>
-
-                {/* Accordion toggle icon */}
-                <span className="flex-shrink-0 flex items-center mt-1">
-                  <svg
-                    className={`w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6 transition-all duration-500 text-white group-hover:text-emerald-400 ${
-                      openItems.includes(index) ? "rotate-180" : ""
-                    }`}
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M19 9l-7 7-7-7"
-                    />
-                  </svg>
-                </span>
-              </div>
-            </div>
-
-            {/* Accordion content - visible when expanded */}
+          return (
             <div
-              className={`transition-all duration-500 overflow-hidden ${
-                openItems.includes(index)
-                  ? "max-h-[500px] opacity-100 px-4 sm:px-5 md:px-6 pb-4 sm:pb-5 md:pb-6"
-                  : "max-h-0 opacity-0"
-              }`}
+              key={experience.company_name}
+              className="group border-t border-white/15"
             >
-              <div className="pt-2 sm:pt-3 md:pt-4 border-t border-gray-800 ml-[44px] sm:ml-[72px] md:ml-[88px]">
-                <ul className="space-y-1 sm:space-y-1.5 md:space-y-2">
-                  {experience.points.map((point, pointIndex) => (
-                    <li
-                      key={pointIndex}
-                      className="flex items-start transition-all duration-300 text-xs sm:text-sm md:text-base"
-                      style={{
-                        transform: `translateX(${
-                          openItems.includes(index) ? "0" : "-10px"
-                        })`,
-                        opacity: openItems.includes(index) ? 1 : 0,
-                        transitionDelay: `${pointIndex * 100}ms`,
-                      }}
+              {/* The toggle is a full-row button under the content, so the
+                  company link can be clicked without nesting it in a button. */}
+              <div className="relative">
+                <button
+                  type="button"
+                  aria-expanded={isOpen}
+                  aria-controls={`experience-${index}`}
+                  aria-label={`${experience.title} at ${experience.company_name}`}
+                  className="absolute inset-0 w-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400"
+                  onClick={() => setOpen(isOpen ? null : index)}
+                />
+
+                <div className="relative pointer-events-none flex items-center gap-4 md:gap-6 py-5 md:py-7">
+                  <Image
+                    src={experience.icon}
+                    alt=""
+                    width={56}
+                    height={56}
+                    className="job-logo w-11 h-11 md:w-14 md:h-14 shrink-0 rounded-full object-contain"
+                    style={{ background: experience.iconBg }}
+                  />
+
+                  <div
+                    className={`flex-1 transition-transform duration-700 ${ease} group-hover:translate-x-2`}
+                  >
+                    <h3
+                      className={`text-base sm:text-lg md:text-2xl font-bold transition-colors duration-500 ${
+                        isOpen ? "text-emerald-400" : ""
+                      }`}
                     >
-                      <span className="text-emerald-400 mr-2 flex-shrink-0">
-                        ▹
+                      {experience.title}
+                    </h3>
+                    <p className="mt-1 text-xs sm:text-sm md:text-base text-gray-400">
+                      {experience.company_url ? (
+                        <Link
+                          href={experience.company_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="pointer-events-auto text-white hover:underline underline-offset-4"
+                        >
+                          {experience.company_name}
+                        </Link>
+                      ) : (
+                        <span className="text-white">
+                          {experience.company_name}
+                        </span>
+                      )}
+                      <span className="block sm:inline sm:ml-4">
+                        {experience.date}
                       </span>
-                      <span>{point}</span>
-                    </li>
-                  ))}
-                </ul>
+                    </p>
+                  </div>
+
+                  {/* Plus that folds into a minus */}
+                  <span
+                    aria-hidden="true"
+                    className="relative w-4 h-4 shrink-0"
+                  >
+                    <span className="absolute top-1/2 left-0 w-full h-0.5 -translate-y-1/2 bg-current" />
+                    <span
+                      className={`absolute top-1/2 left-0 w-full h-0.5 -translate-y-1/2 bg-current transition-transform duration-700 ${ease} ${
+                        isOpen ? "rotate-0" : "rotate-90"
+                      }`}
+                    />
+                  </span>
+                </div>
+              </div>
+
+              <div
+                id={`experience-${index}`}
+                className={`grid transition-[grid-template-rows,opacity,visibility] duration-700 ${ease} ${
+                  isOpen
+                    ? "visible grid-rows-[1fr] opacity-100"
+                    : "invisible grid-rows-[0fr] opacity-0"
+                }`}
+              >
+                <div className="overflow-hidden">
+                  <ul className="max-w-[72ch] space-y-3 pb-8 ml-8 sm:ml-[60px] md:ml-20 text-sm md:text-base text-gray-300 leading-relaxed list-disc pl-4 marker:text-emerald-400">
+                    {experience.points.map((point) => (
+                      <li key={point}>{point}</li>
+                    ))}
+                  </ul>
+                </div>
               </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
-    </>
+    </section>
   );
 };
 

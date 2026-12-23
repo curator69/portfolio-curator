@@ -1,43 +1,42 @@
 import { Metadata } from "next";
 
-export const defaultMetadata: Metadata = {
-  title: "Rushikesh | Portfolio",
-  description:
-    "Professional portfolio showcasing my work, skills, and experience as a developer",
-  keywords: [
-    "developer",
-    "portfolio",
-    "web development",
-    "projects",
-    "Software Engineer",
-  ],
-  authors: [{ name: "Rushikesh" }],
-  openGraph: {
-    type: "website",
-    locale: "en_US",
-    url: "https://portfolio-curator.vercel.app/",
-    title: "Rushikesh | Portfolio",
-    description:
-      "Professional portfolio showcasing my work, skills, and experience as a Software Engineer",
-    siteName: "Rushikesh Portfolio",
-    images: [
-      {
-        url: "https://portfolio-curator.vercel.app/images/logo.jpg",
-        width: 1200,
-        height: 630,
-        alt: "Rushikesh Portfolio",
-      },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Rushikesh | Portfolio",
-    description:
-      "Professional portfolio showcasing my work, skills, and experience as a Software Engineer",
-    images: ["https://portfolio-curator.vercel.app/images/logo.jpg"],
-  },
-  robots: {
-    index: true,
-    follow: true,
-  },
+// The only place the site's address is written. Change it here when it moves.
+export const siteUrl = "https://portfolio-curator.vercel.app";
+
+type Page = { title: string; description: string; path: string };
+
+// Next replaces a parent's openGraph object instead of merging it, so every
+// page builds the full set here to get its own title in link previews.
+export const pageMetadata = ({ title, description, path }: Page): Metadata => {
+  const fullTitle = path === "/" ? title : `${title} | Rushikesh`;
+  const images = [
+    {
+      url: "/og.png",
+      width: 1200,
+      height: 630,
+      alt: "Rushikesh, a Software Engineer from Mumbai, India",
+    },
+  ];
+  return {
+    metadataBase: new URL(siteUrl),
+    title: fullTitle,
+    description,
+    authors: [{ name: "Rushikesh" }],
+    alternates: { canonical: path },
+    openGraph: {
+      type: "website",
+      locale: "en_US",
+      siteName: "Rushikesh",
+      url: path,
+      title: fullTitle,
+      description,
+      images,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: fullTitle,
+      description,
+      images,
+    },
+  };
 };

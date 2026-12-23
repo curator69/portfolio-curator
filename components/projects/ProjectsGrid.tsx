@@ -106,7 +106,8 @@ export default function ProjectsGrid() {
 
               <div
                 data-media
-                className="order-first md:order-none aspect-[800/427] overflow-hidden rounded-xl transition-transform duration-500 ease-out"
+                // Tilting lifts it above the card's link, so let clicks through
+                className="pointer-events-none order-first md:order-none aspect-[800/427] overflow-hidden rounded-xl transition-transform duration-500 ease-out"
               >
                 <div className="w-full h-full transition-transform duration-1000 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105">
                   <ProjectMedia

@@ -449,7 +449,7 @@ const ParticleField = () => {
 
     // Click or tap empty space to send a ripple through the network
     const onDown = (e: PointerEvent) => {
-      if (layer || (e.target as Element).closest("a, button")) return;
+      if (layer || (e.target as Element).closest("a, button, input")) return;
       const box = canvas.getBoundingClientRect();
       if (onOdd(e, box)) return play();
       field.ripple(e.clientX - box.left, e.clientY - box.top, 0.55);

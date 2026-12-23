@@ -1,11 +1,12 @@
 import CrypticName from "./CrypticName";
 import AnimatedButton from "./AnimatedButton";
-import Clock from "./Clock";
 import Monogram from "./Monogram";
 import ParticleField from "./ParticleField";
+import Sky from "./Sky";
 
 const Home = () => (
   <div className="relative h-[100dvh] overflow-hidden bg-black flex flex-col items-center justify-center px-4">
+    <Sky />
     <ParticleField />
 
     <div className="absolute top-5 left-5">
@@ -42,8 +43,6 @@ const Home = () => (
         <AnimatedButton href="/about" text="About me" />
       </div>
     </article>
-
-    <Clock />
   </div>
 );
 

@@ -112,57 +112,6 @@ input:-webkit-autofill:focus {
   animation-play-state: paused;
 }
 
-/* Home's sky (components/home/Sky.tsx) fades in once the time is known */
-@keyframes sky {
-  from {
-    opacity: 0;
-  }
-}
-
-.sky {
-  animation: sky 0.8s ease-out;
-  transition: opacity 0.6s;
-}
-
-/* The sky brings its own light; the green one would tint it */
-.sky ~ .aurora {
-  display: none;
-}
-
-/* Out of the way while the hidden game is played */
-div:has(> [role="application"]) > .sky {
-  opacity: 0.2;
-}
-
-div:has(> [role="application"]) > .sky-clock {
-  visibility: hidden;
-}
-
-.sun,
-.moon {
-  --size: clamp(30px, 8vmin, 64px);
-  position: absolute;
-  width: var(--size);
-  height: var(--size);
-  margin: calc(var(--size) / -2);
-  border-radius: 50%;
-}
-
-.sun {
-  background: currentColor;
-  opacity: 0.5;
-  box-shadow:
-    0 0 5vmin 1vmin currentColor,
-    0 0 18vmin 5vmin currentColor;
-}
-
-.moon {
-  scale: 0.75;
-  box-shadow: inset calc(var(--size) / -4) calc(var(--size) / -9) 0 1px #cfe3ea;
-  filter: drop-shadow(0 0 18px rgba(207, 227, 234, 0.6));
-  opacity: 0.8;
-}
-
 /* Two soft lights drifting slowly behind the home page network */
 @keyframes drift {
   to {

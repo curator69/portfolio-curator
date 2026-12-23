@@ -10,6 +10,23 @@
     opacity 0.4s ease,
     visibility 0.4s;
 
+  /* On phones text scrolls right under it, so it gets the corner button's look */
+  @media (max-width: 767px) {
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 50%;
+      background: #0b0f0e;
+      transition: opacity 0.4s ease;
+    }
+
+    &.open::before {
+      opacity: 0;
+    }
+  }
+
   span {
     position: absolute;
     top: 23px;
@@ -48,6 +65,10 @@
   &:focus-visible {
     outline: 2px solid #34d399;
     border-radius: 12px;
+
+    @media (max-width: 767px) {
+      border-radius: 50%;
+    }
   }
 }
 

@@ -20,10 +20,11 @@ const crypticChars = "ABCDEFGHKLMNPRSTUVXYZ0123456789#$%&*+=?/";
 
 interface CrypticNameProps {
   text: string;
+  intro?: string; // another name, shown first when the site opens here
   className?: string;
 }
 
-const CrypticName = ({ text, className = "" }: CrypticNameProps) => {
+const CrypticName = ({ text, intro, className = "" }: CrypticNameProps) => {
   const nameRef = useRef<HTMLHeadingElement>(null);
   const timers = useRef(new Map<HTMLElement, ReturnType<typeof setInterval>>());
 
@@ -77,7 +78,7 @@ const CrypticName = ({ text, className = "" }: CrypticNameProps) => {
 
   // Writes to the DOM directly: the text never changes in React, so there's
   // nothing to re-render while a letter scrambles.
-  const scramble = (el: HTMLElement, original: string) => {
+  const scramble = (el: HTMLElement, original: string, steps = 8) => {
     if (
       timers.current.has(el) ||
       window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -87,7 +88,7 @@ const CrypticName = ({ text, className = "" }: CrypticNameProps) => {
     el.style.width = `${el.offsetWidth}px`; // stops neighbours from jumping
     let step = 0;
     const timer = setInterval(() => {
-      if (++step > 8) {
+      if (++step > steps) {
         clearInterval(timer);
         timers.current.delete(el);
         el.textContent = original;
@@ -100,12 +101,44 @@ const CrypticName = ({ text, className = "" }: CrypticNameProps) => {
     timers.current.set(el, timer);
   };
 
+  // When the intro name goes, the letters behind it scramble into the real one
+  useEffect(() => {
+    const [first] =
+      nameRef.current?.querySelector(".intro")?.getAnimations() ?? [];
+    if (!first) return; // not the landing page, reduced motion, or already over
+    let left = false;
+    first.finished
+      .then(() => {
+        if (left) return;
+        nameRef
+          .current!.querySelectorAll<HTMLElement>("[data-char]")
+          .forEach((el, i) => scramble(el, el.dataset.char!, 5 + i * 2));
+      })
+      .catch(() => {}); // cancelled by leaving the page
+    return () => {
+      left = true;
+    };
+  }, []);
+
   return (
     <h1
       ref={nameRef}
       aria-label={text}
-      className={`${className} ${orbitron.className} tracking-tight whitespace-nowrap`}
+      className={`relative ${className} ${orbitron.className} tracking-tight whitespace-nowrap`}
     >
+      {intro && (
+        <span aria-hidden="true" className="intro absolute inset-0 text-center">
+          {[...intro].map((char, index) => (
+            <span
+              key={index}
+              className="inline-block bg-clip-text text-transparent"
+              style={lightStyle(index, intro.length)}
+            >
+              {char}
+            </span>
+          ))}
+        </span>
+      )}
       {[...text.replace(/ /g, "\u00a0")].map((char, index) => (
         <span
           key={index}
@@ -118,6 +151,7 @@ const CrypticName = ({ text, className = "" }: CrypticNameProps) => {
           {/* Each letter carries its own slice of the gradient, because
               background-clip breaks when a child of the clipped text moves */}
           <span
+            data-char={char}
             className="letter-rise inline-block text-center bg-clip-text text-transparent transition-colors duration-500 hover:text-emerald-400"
             style={{
               ...lightStyle(index, text.length),

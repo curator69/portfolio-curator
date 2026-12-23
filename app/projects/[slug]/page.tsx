@@ -3,8 +3,19 @@ import { notFound } from "next/navigation";
 import PageHeader from "@/components/home/PageHeader";
 import ProjectLinks from "@/components/projects/ProjectLinks";
 import ProjectMedia from "@/components/projects/ProjectMedia";
+import Greenlight from "@/components/projects/play/Greenlight";
+import Samyati from "@/components/projects/play/Samyati";
+import Ticketing from "@/components/projects/play/Ticketing";
 import { featured } from "@/data/projects";
 import { pageMetadata } from "@/metadata";
+
+const playable = {
+  samyati: Samyati,
+  ticketing: Ticketing,
+  greenlight: Greenlight,
+};
+
+const sizes = "(min-width: 1024px) 1024px, 100vw";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -31,6 +42,9 @@ export default async function Page({ params }: Props) {
   const project = featured[index];
   const next = featured[(index + 1) % featured.length];
 
+  const Play =
+    typeof project.visual === "string" ? playable[project.visual] : null;
+
   const facts = [
     ["Role", project.role],
     ["Company", project.company],
@@ -43,16 +57,17 @@ export default async function Page({ params }: Props) {
       <PageHeader title={project.name} />
 
       <div className="max-w-5xl mx-auto pb-24">
-        <div
-          className="aspect-[800/427] overflow-hidden rounded-2xl border border-white/15"
-          style={{ viewTransitionName: "project-media" }}
-        >
-          <ProjectMedia
-            project={project}
-            sizes="(min-width: 1024px) 1024px, 100vw"
-            priority
-          />
-        </div>
+        {Play ? (
+          <Play />
+        ) : (
+          <div
+            data-hero
+            className="aspect-[800/427] overflow-hidden rounded-2xl border border-white/15"
+            style={{ viewTransitionName: "project-media" }}
+          >
+            <ProjectMedia project={project} sizes={sizes} priority />
+          </div>
+        )}
 
         <div className="mt-10 md:mt-16 grid gap-12 md:grid-cols-[1fr_2fr] md:gap-16">
           <dl className="space-y-6 text-sm md:text-base">
@@ -86,10 +101,7 @@ export default async function Page({ params }: Props) {
           </div>
         </div>
 
-        <nav
-          aria-label="Projects"
-          className="mt-16 md:mt-24 flex flex-wrap items-baseline justify-between gap-6"
-        >
+        <nav aria-label="Projects" className="mt-16 md:mt-24">
           <Link
             href="/projects"
             data-morph={project.slug}
@@ -99,9 +111,20 @@ export default async function Page({ params }: Props) {
           </Link>
           <Link
             href={`/projects/${next.slug}`}
-            className="text-2xl md:text-4xl font-bold transition-colors duration-500 hover:text-emerald-400"
+            data-morph={next.slug}
+            data-project={next.slug}
+            className="group mt-16 md:mt-24 block rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-emerald-400"
           >
-            Next: {next.name}
+            <span className="block text-2xl md:text-4xl font-bold transition-colors duration-500 group-hover:text-emerald-400">
+              Next: {next.name}
+            </span>
+            <span
+              data-media
+              aria-hidden="true"
+              className="next-rise mt-6 block aspect-[800/427] overflow-hidden rounded-2xl border border-white/15 transition-colors duration-500 group-hover:border-emerald-400/60"
+            >
+              <ProjectMedia project={next} sizes={sizes} />
+            </span>
           </Link>
         </nav>
       </div>

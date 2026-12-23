@@ -1,7 +1,7 @@
 // Pictures for projects that have no screenshot, drawn from how they really
 // work. Lights run along the lines the way requests and events do.
 
-const Box = ({
+export const Box = ({
   x,
   y,
   w = 124,
@@ -51,7 +51,9 @@ const Line = ({ d, delay = 0 }: { d: string; delay?: number }) => (
   </g>
 );
 
-const services = [
+type DrawingProps = { under?: React.ReactNode };
+
+export const services = [
   { name: "Auth", x: 95 },
   { name: "Tickets", x: 247 },
   { name: "Orders", x: 399 },
@@ -59,7 +61,7 @@ const services = [
   { name: "Expiration", x: 703 },
 ];
 
-const Ticketing = () => (
+const Ticketing = ({ under }: DrawingProps) => (
   <>
     {services.slice(0, 4).map(({ name, x }, i) => (
       <Line
@@ -71,6 +73,7 @@ const Ticketing = () => (
     {services.slice(1).map(({ name, x }, i) => (
       <Line key={name} d={`M${x} 223 V312`} delay={1 + i * 0.4} />
     ))}
+    {under}
     <Box x={400} y={65} w={180} text="Next.js client" strong />
     {services.map(({ name, x }) => (
       <Box key={name} x={x} y={200} text={name} />
@@ -79,7 +82,7 @@ const Ticketing = () => (
   </>
 );
 
-const steps = [
+export const steps = [
   { text: "Request", x: 140, y: 110, strong: true },
   { text: "Rate limit", x: 400, y: 110 },
   { text: "Sign-in check", x: 660, y: 110 },
@@ -88,7 +91,7 @@ const steps = [
   { text: "PostgreSQL", x: 140, y: 290 },
 ];
 
-const Greenlight = () => (
+const Greenlight = ({ under }: DrawingProps) => (
   <>
     {[
       "M220 110 H320",
@@ -99,21 +102,23 @@ const Greenlight = () => (
     ].map((d, i) => (
       <Line key={d} d={d} delay={i * 0.45} />
     ))}
+    {under}
     {steps.map((step) => (
       <Box key={step.text} w={160} {...step} />
     ))}
   </>
 );
 
-const route =
+export const route =
   "M70 330 C190 330 200 120 340 130 S500 310 610 260 S690 110 735 90";
-const stops = [
-  { x: 262, y: 158, text: "Fuel", dy: -40 },
-  { x: 433, y: 205, text: "Food", dy: 56 },
-  { x: 610, y: 260, text: "Charging", dy: 52 },
+// `at` is how far along the route each stop is, from 0 to 1
+export const stops = [
+  { x: 262, y: 158, text: "Fuel", dy: -40, at: 0.3 },
+  { x: 433, y: 205, text: "Food", dy: 56, at: 0.54 },
+  { x: 610, y: 260, text: "Charging", dy: 52, at: 0.754 },
 ];
 
-const Samyati = () => (
+const Samyati = ({ under }: DrawingProps) => (
   <>
     {/* The corridor that gets searched, then the route inside it */}
     <path
@@ -125,6 +130,7 @@ const Samyati = () => (
       strokeLinecap="round"
     />
     <Line d={route} />
+    {under}
     {stops.map(({ x, y, text, dy }) => (
       <g key={text}>
         <circle cx={x} cy={y} r={16} fill="#34d399" fillOpacity={0.2} />
@@ -169,16 +175,28 @@ const diagrams = {
   },
 };
 
-const Diagram = ({ name }: { name: keyof typeof diagrams }) => {
+export type DiagramName = keyof typeof diagrams;
+
+type Props = {
+  name: DiagramName;
+  playing?: boolean; // hides the looping lights
+  under?: React.ReactNode; // drawn above the lines but below the boxes
+  children?: React.ReactNode; // drawn on top
+} & Pick<React.SVGProps<SVGSVGElement>, "ref">;
+
+const Diagram = ({ name, playing, under, children, ref }: Props) => {
   const { label, Drawing } = diagrams[name];
   return (
     <svg
+      ref={ref}
       viewBox="0 0 800 427"
       role="img"
       aria-label={label}
-      className="w-full h-full bg-[#03150f]"
+      data-playing={playing || undefined}
+      className="w-full h-full bg-[#03150f] [&[data-playing]_.signal]:invisible [@media(max-width:639px)]:[&_text]:text-[19px]"
     >
-      <Drawing />
+      <Drawing under={under} />
+      {children}
     </svg>
   );
 };

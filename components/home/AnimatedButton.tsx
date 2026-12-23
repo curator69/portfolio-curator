@@ -43,7 +43,7 @@ const AnimatedButton = ({
   newTab,
   disabled,
 }: AnimatedButtonProps) => {
-  const className = `group relative overflow-hidden rounded-full border px-5 py-2.5 text-sm md:text-base whitespace-nowrap disabled:opacity-60 disabled:cursor-wait focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-400 ${
+  const className = `group relative overflow-hidden rounded-full border px-5 py-2.5 text-sm md:text-base whitespace-nowrap disabled:opacity-60 disabled:cursor-wait aria-disabled:opacity-60 aria-disabled:cursor-wait focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-400 ${
     primary
       ? "border-emerald-400 bg-emerald-400 text-black"
       : "border-white/25 text-white hover:border-emerald-400 hover:text-black"
@@ -65,8 +65,10 @@ const AnimatedButton = ({
     return (
       <button
         type={onClick ? "button" : "submit"}
-        onClick={onClick}
-        disabled={disabled}
+        // Ignoring clicks instead of `disabled` keeps the keyboard's place
+        onClick={disabled ? undefined : onClick}
+        aria-disabled={(onClick && disabled) || undefined}
+        disabled={!onClick && disabled}
         className={className}
         {...magnet}
       >

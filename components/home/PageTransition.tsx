@@ -162,8 +162,13 @@ const PageTransition = ({ children }: { children: React.ReactNode }) => {
         `[data-project="${slug}"] [data-media]`
       );
     const opening = card();
-    if (opening) opening.style.viewTransitionName = "project-media";
-    else scrollMemory.restore = true;
+    if (opening) {
+      // From one project to the next, the picture on top has this name already,
+      // and two of them would cancel the animation
+      const hero = root.current?.querySelector<HTMLElement>("[data-hero]");
+      if (hero) hero.style.viewTransitionName = "none";
+      opening.style.viewTransitionName = "project-media";
+    } else scrollMemory.restore = true;
 
     try {
       const transition = document.startViewTransition(async () => {

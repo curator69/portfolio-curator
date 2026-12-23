@@ -15,6 +15,7 @@ const Home = () => (
     <article className="relative flex flex-col items-center text-center">
       <CrypticName
         text="Rushikesh"
+        intro="Curator"
         className="text-[12.5vw] md:text-[min(12vw,26dvh)] uppercase leading-none font-extrabold"
       />
 

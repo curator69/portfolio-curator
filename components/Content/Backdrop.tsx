@@ -209,12 +209,13 @@ const Backdrop = ({ pathname }: { pathname: string }) => {
     };
   }, [pattern]);
 
-  if (!pattern) return null;
-
   return (
+    // Always there, even with nothing to draw: the server doesn't know which
+    // address a 404 page is shown at, so leaving it out breaks hydration
     <canvas
       ref={canvasRef}
       aria-hidden="true"
+      data-backdrop
       className="absolute inset-0 w-full h-full pointer-events-none"
     />
   );

@@ -2,16 +2,13 @@
 
 import { featured, more } from "@/data/projects";
 import Link from "next/link";
-import { useState } from "react";
 import { flushSync } from "react-dom";
 import AnimatedButton from "@/components/home/AnimatedButton";
+import { FilterName, filters, useFilter } from "@/store/useFilter";
 import Filter from "./Filter";
 import ProjectLinks from "./ProjectLinks";
 import ProjectMedia from "./ProjectMedia";
 import useStack, { PEEK } from "./useStack";
-
-const filters = ["All", "Professional", "Personal"] as const;
-type FilterName = (typeof filters)[number];
 
 // Tilts the picture towards the cursor and brings the "Open" label along
 const onCardMove = (e: React.PointerEvent<HTMLElement>) => {
@@ -42,7 +39,7 @@ const onCardLeave = (e: React.PointerEvent<HTMLElement>) => {
 };
 
 export default function ProjectsGrid() {
-  const [selected, setSelected] = useState<FilterName>("All");
+  const { selected, setSelected } = useFilter();
   const stack = useStack(selected);
   const shown = (project: { type: string }) =>
     selected === "All" || project.type === selected;

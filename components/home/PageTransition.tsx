@@ -117,7 +117,7 @@ const PageTransition = ({ children }: { children: React.ReactNode }) => {
     });
 
     // The old page drifts up a little as it's covered, which adds depth
-    root.current?.querySelector(".page-enter")?.animate(
+    const drift = root.current?.querySelector(".page-enter")?.animate(
       { transform: ["none", "translateY(-14vh)"] },
       {
         duration: 300,
@@ -134,6 +134,8 @@ const PageTransition = ({ children }: { children: React.ReactNode }) => {
     router.push(url.pathname + url.search + url.hash);
     // Never stuck if a page fails to load
     await Promise.race([arrived, sleep(8000)]);
+    // Still the old page: put it back where it was before showing it again
+    if (location.pathname !== url.pathname) drift?.cancel();
 
     const landing =
       land(text) ||

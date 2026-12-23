@@ -40,7 +40,8 @@ export default function ContactForm() {
         setStatus("idle");
         return;
       }
-      await flyAway(form.querySelector("textarea")!);
+      // Already sent, so trouble drawing this must not look like a failure
+      await flyAway(form.querySelector("textarea")!).catch(() => {});
       setStatus("sent");
       window.dispatchEvent(new Event(PULSE));
     } catch {

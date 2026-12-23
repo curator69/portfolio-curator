@@ -7,7 +7,10 @@ export const metadata = { title: "Page not found | Rushikesh" };
 
 export default function NotFound() {
   return (
-    <div className="relative h-[100dvh] overflow-hidden flex flex-col items-center justify-center px-4 text-center">
+    <div
+      data-own-background
+      className="relative h-[100dvh] overflow-hidden flex flex-col items-center justify-center px-4 text-center"
+    >
       <ParticleField />
       <article className="relative flex flex-col items-center">
         <CrypticName

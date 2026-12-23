@@ -12,6 +12,7 @@ const usePageThrow = () => {
 
     let frame = 0;
     let at = 0; // 0 closed, 1 open
+    let speed = 0; // of the spring, in `at` a ms
     let dragged = false;
     let drag: {
       id: number;
@@ -44,6 +45,8 @@ const usePageThrow = () => {
     };
 
     const spring = (target: number, velocity: number) => {
+      cancelAnimationFrame(frame);
+      speed = velocity;
       let last = performance.now();
       const tick = (now: number) => {
         const steps = Math.min(Math.round((now - last) / 4), 12);
@@ -53,6 +56,7 @@ const usePageThrow = () => {
           at += velocity * 4;
         }
         if (target === 0) at = Math.max(at, 0); // the page never leaves a gap
+        speed = velocity;
         show(at);
         if (Math.abs(target - at) < 0.001 && Math.abs(velocity) < 0.0001)
           rest();
@@ -68,7 +72,7 @@ const usePageThrow = () => {
       const open = useSlider.getState().slider !== null;
       const taken =
         e.pointerType === "mouse"
-          ? "a, button, input, textarea, label, p, h1, h2, h3, li, article, [data-nodrag]"
+          ? "a, button, input, textarea, label, p, h1, h2, h3, li, dl, article, [data-nodrag]"
           : "input, textarea, [data-nodrag]";
       if (!open && target.closest(taken)) return;
       // On the scrollbar
@@ -130,7 +134,9 @@ const usePageThrow = () => {
       drag = null;
       if (!moved) return;
       slab.style.userSelect = slab.style.cursor = "";
-      const flick = e.timeStamp - lastTime < 80 ? speed : 0;
+      // Capped, or a very fast flick throws the page right off screen
+      const flick =
+        e.timeStamp - lastTime < 80 ? Math.min(Math.max(speed, -3), 3) : 0;
       const open = Math.abs(flick) > 0.35 ? flick < 0 : at > 0.5;
       if (!open) useSlider.getState().setSlider(null);
       spring(open ? 1 : 0, -flick / reach());
@@ -144,6 +150,11 @@ const usePageThrow = () => {
       e.stopPropagation();
     };
 
+    // Closed or opened some other way while still moving: turn around from here
+    const unsubscribe = useSlider.subscribe(({ slider }, before) => {
+      if (frame && !slider !== !before.slider) spring(slider ? 1 : 0, speed);
+    });
+
     slab.addEventListener("pointerdown", onDown);
     slab.addEventListener("pointermove", onMove);
     slab.addEventListener("pointerup", onEnd);
@@ -151,6 +162,7 @@ const usePageThrow = () => {
     slab.addEventListener("click", onClick, true);
     return () => {
       cancelAnimationFrame(frame);
+      unsubscribe();
       slab.removeEventListener("pointerdown", onDown);
       slab.removeEventListener("pointermove", onMove);
       slab.removeEventListener("pointerup", onEnd);

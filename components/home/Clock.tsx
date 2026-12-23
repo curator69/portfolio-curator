@@ -23,7 +23,10 @@ const Clock = () => {
   if (!time) return null;
 
   return (
-    <div className="rise absolute bottom-7 left-6 text-sm text-gray-400">
+    <div
+      data-nodrag
+      className="rise absolute bottom-7 left-6 text-sm text-gray-400"
+    >
       <span className="text-emerald-400 tabular-nums">{time}</span> in Mumbai
     </div>
   );

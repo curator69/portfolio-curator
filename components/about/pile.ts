@@ -267,6 +267,15 @@ export function createPile(arena: HTMLElement) {
   });
   resized.observe(arena);
 
+  // Pills change width if the font arrives after they were measured
+  let gone = false;
+  document.fonts.ready.then(() => {
+    if (gone) return;
+    measure();
+    if (piled) draw();
+    wake();
+  });
+
   arena.addEventListener("pointerdown", onDown);
   arena.addEventListener("pointermove", onMove);
   arena.addEventListener("pointerup", onUp);
@@ -292,6 +301,7 @@ export function createPile(arena: HTMLElement) {
       wake();
     },
     destroy() {
+      gone = true;
       cancelAnimationFrame(frame);
       seen.disconnect();
       resized.disconnect();

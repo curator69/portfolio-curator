@@ -112,6 +112,11 @@ input:-webkit-autofill:focus {
   animation-play-state: paused;
 }
 
+/* The 404 page draws its own, whatever address it's shown at */
+[data-backdrop]:has(+ [data-scroller] [data-own-background]) {
+  display: none;
+}
+
 /* Two soft lights drifting slowly behind the home page network */
 @keyframes drift {
   to {

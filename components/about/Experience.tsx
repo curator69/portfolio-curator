@@ -109,7 +109,7 @@ const Experience = () => {
                 }`}
               >
                 <div className="overflow-hidden">
-                  <ul className="max-w-[72ch] space-y-3 pb-8 sm:ml-[60px] md:ml-20 text-sm md:text-base text-gray-300 leading-relaxed list-disc pl-4 marker:text-emerald-400">
+                  <ul className="max-w-[72ch] space-y-3 pb-8 ml-8 sm:ml-[60px] md:ml-20 text-sm md:text-base text-gray-300 leading-relaxed list-disc pl-4 marker:text-emerald-400">
                     {experience.points.map((point) => (
                       <li key={point}>{point}</li>
                     ))}

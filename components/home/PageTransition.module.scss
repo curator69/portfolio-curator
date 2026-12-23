@@ -23,7 +23,7 @@
   text-transform: uppercase;
   white-space: nowrap;
   will-change: transform;
-  animation: sweep 1.3s ease-in-out 0.3s infinite alternate backwards;
+  animation: sweep 0.9s ease-in-out 0.1s infinite alternate backwards;
 }
 
 .letter {
@@ -36,7 +36,7 @@
     color: transparent;
     background-clip: text;
     -webkit-background-clip: text;
-    animation: letterUp 0.65s var(--ease) backwards;
+    animation: letterUp 0.35s var(--ease) backwards;
   }
 }
 

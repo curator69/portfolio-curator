@@ -112,7 +112,7 @@ const CrypticName = ({ text, intro, className = "" }: CrypticNameProps) => {
         if (left) return;
         nameRef
           .current!.querySelectorAll<HTMLElement>("[data-char]")
-          .forEach((el, i) => scramble(el, el.dataset.char!, 5 + i * 2));
+          .forEach((el, i) => scramble(el, el.dataset.char!, 3 + i));
       })
       .catch(() => {}); // cancelled by leaving the page
     return () => {

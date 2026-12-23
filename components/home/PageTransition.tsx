@@ -91,7 +91,7 @@ const PageTransition = ({ children }: { children: React.ReactNode }) => {
           `translate(${to.left - from.left}px, ${to.top - from.top}px) scale(${scale})`,
         ],
       },
-      { duration: 700, easing: "cubic-bezier(0.7, 0, 0.15, 1)", fill: "both" }
+      { duration: 420, easing: "cubic-bezier(0.5, 0, 0.15, 1)", fill: "both" }
     );
 
     // Everything under the title follows the curtain up
@@ -99,12 +99,12 @@ const PageTransition = ({ children }: { children: React.ReactNode }) => {
     for (let el = header?.nextElementSibling; el; el = el.nextElementSibling)
       el.animate(
         { opacity: [0, 1], transform: ["translateY(90px)", "none"] },
-        { duration: 1000, delay: 120, easing: EASE, fill: "backwards" }
+        { duration: 600, delay: 30, easing: EASE, fill: "backwards" }
       );
 
     return flight.finished.then(async () => {
       title.style.opacity = "";
-      await label.animate({ opacity: [1, 0] }, { duration: 120, fill: "both" })
+      await label.animate({ opacity: [1, 0] }, { duration: 60, fill: "both" })
         .finished;
     });
   };
@@ -120,32 +120,32 @@ const PageTransition = ({ children }: { children: React.ReactNode }) => {
     root.current?.querySelector(".page-enter")?.animate(
       { transform: ["none", "translateY(-14vh)"] },
       {
-        duration: 520,
+        duration: 300,
         easing: "cubic-bezier(0.65, 0, 0.35, 1)",
         fill: "forwards",
       }
     );
-    await tween(520, (t) => {
+    await tween(300, (t) => {
       rim.current?.setAttribute("d", edge(t * (1 + RIM), "cover"));
       sheet.current?.setAttribute("d", edge(t * (1 + RIM) - RIM, "cover"));
     });
 
     const arrived = new Promise<void>((done) => (arrive.current = done));
     router.push(url.pathname + url.search + url.hash);
-    // Long enough to read the name; never stuck if a page fails to load
-    await Promise.all([Promise.race([arrived, sleep(8000)]), sleep(150)]);
+    // Never stuck if a page fails to load
+    await Promise.race([arrived, sleep(8000)]);
 
     const landing =
       land(text) ||
       name.current?.animate(
         { transform: ["none", "translateY(-60vh)"], opacity: [1, 0] },
-        { duration: 500, easing: "cubic-bezier(0.7, 0, 0.6, 1)", fill: "both" }
+        { duration: 320, easing: "cubic-bezier(0.7, 0, 0.6, 1)", fill: "both" }
       ).finished;
-    setTimeout(() => setHold(false), 250);
+    setTimeout(() => setHold(false), 80);
 
     await Promise.all([
       landing,
-      tween(650, (t) => {
+      tween(420, (t) => {
         sheet.current?.setAttribute("d", edge(t * (1 + RIM), "lift"));
         rim.current?.setAttribute("d", edge(t * (1 + RIM) - RIM, "lift"));
       }),
@@ -249,7 +249,7 @@ const PageTransition = ({ children }: { children: React.ReactNode }) => {
                 <span
                   style={{
                     ...lightStyle(index, label.length),
-                    animationDelay: `${0.22 + index * 0.025}s`,
+                    animationDelay: `${0.06 + index * 0.012}s`,
                   }}
                 >
                   {char}

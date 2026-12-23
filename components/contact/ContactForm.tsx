@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { PULSE } from "@/components/Content/Backdrop";
 import AnimatedButton from "@/components/home/AnimatedButton";
+import flyAway from "./flyAway";
 
 const ease = "duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]";
 
@@ -22,7 +23,8 @@ export default function ContactForm() {
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const fields = Object.fromEntries(new FormData(e.currentTarget));
+    const form = e.currentTarget;
+    const fields = Object.fromEntries(new FormData(form));
     setStatus("sending");
     setError("");
 
@@ -38,6 +40,7 @@ export default function ContactForm() {
         setStatus("idle");
         return;
       }
+      await flyAway(form.querySelector("textarea")!);
       setStatus("sent");
       window.dispatchEvent(new Event(PULSE));
     } catch {

@@ -20,11 +20,11 @@ export const sunTimes = (dayOfYear: number) => {
 // Colours by how high the sun is: 1 at noon, 0 on the horizon, -1 at midnight.
 // Kept dark, because white and green text sits on top at every hour.
 const stops: [height: number, top: Colour, dawn: Colour, dusk: Colour][] = [
-  [-0.45, [1, 4, 13], [3, 16, 26], [3, 16, 26]],
+  [-0.45, [1, 3, 12], [7, 13, 34], [7, 13, 34]],
   [-0.14, [8, 14, 40], [64, 34, 70], [76, 26, 58]],
-  [0.04, [12, 30, 48], [140, 78, 52], [150, 62, 22]],
-  [0.35, [6, 44, 42], [72, 82, 46], [104, 74, 28]],
-  [0.8, [5, 66, 52], [12, 104, 82], [12, 104, 82]],
+  [0.04, [14, 26, 56], [140, 78, 52], [150, 62, 22]],
+  [0.35, [14, 40, 80], [112, 82, 78], [130, 78, 52]],
+  [0.8, [14, 58, 112], [38, 86, 138], [38, 86, 138]],
 ];
 
 export const skyAt = (
